@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toolyard database sync</title>
+<style>
+  :root {
+    --bg: #f6f5f1; --surface: #ffffff; --ink: #1d2327; --muted: #5d676e;
+    --line: #d9d8d1; --main: #1f5f8b; --pull: #1f5f8b; --push: #8a4b12; --ok: #1d7a46; --bad: #b3261e;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #15181a; --surface: #1d2124; --ink: #e8ebed; --muted: #9aa5ab;
+      --line: #343b3f; --main: #6db3e3; --pull: #6db3e3; --push: #e2a366; --ok: #5fcf8e; --bad: #ff8a80;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.5 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
+  .card h2 { font-size: 1.05rem; margin: 0 0 4px; }
+  .card p { margin: 0 0 14px; color: var(--muted); font-size: .92rem; }
+  .main { border-top: 4px solid var(--main); }
+  button { font: inherit; font-weight: 600; width: 100%; padding: 12px 14px; border-radius: 8px;
+    border: 0; color: #fff; cursor: pointer; background: var(--main); }
+  @media (prefers-color-scheme: dark) { button { color: #101315; } }
+  button:disabled { opacity: .5; cursor: wait; }
+  button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  details { margin-top: 16px; }
+  summary { cursor: pointer; color: var(--muted); }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px; }
+  @media (max-width: 600px) { .actions { grid-template-columns: 1fr; } }
+  .pull { border-top: 4px solid var(--pull); } .pull button { background: var(--pull); }
+  .push { border-top: 4px solid var(--push); } .push button { background: var(--push); }
+  label.opt { display: flex; gap: 8px; align-items: flex-start; font-size: .88rem; color: var(--muted); margin-bottom: 12px; }
+  label.opt input { margin-top: 4px; }
+  #msg { margin: 20px 0 0; padding: 12px 14px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--surface); display: none; white-space: pre-line; }
+  #msg.ok { border-color: var(--ok); } #msg.bad { border-color: var(--bad); }
+  h3 { font-size: 1rem; margin: 32px 0 8px; display: flex; justify-content: space-between; align-items: baseline; }
+  h3 button { width: auto; background: none; color: var(--muted); font-weight: 500; padding: 0; text-decoration: underline; }
+  .tablewrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--line); }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+  th { font-weight: 600; font-size: .88rem; color: var(--muted); }
+  td.n { font-variant-numeric: tabular-nums; }
+  .same { color: var(--ok); } .diff { color: var(--bad); font-weight: 600; }
+  .err { color: var(--bad); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Database sync</h1>
+  <p class="sub">Keep your local database and Turso (your online site) in step.</p>
+
+  <section class="card main">
+    <h2>Sync both ways</h2>
+    <p>Products added on your phone (online) are copied to your local database, and products added locally are copied to Turso. Nothing is deleted on either side.</p>
+    <button id="sync">Sync both ways</button>
+  </section>
+
+  <div id="msg" role="status" aria-live="polite"></div>
+
+  <details>
+    <summary>One-way copy (advanced)</summary>
+    <div class="actions">
+      <section class="card pull">
+        <h2>Sync to local</h2>
+        <p>Replaces your local database with an exact copy of Turso. Local-only products are lost.</p>
+        <button id="pull">Sync to local</button>
+      </section>
+      <section class="card push">
+        <h2>Sync to Turso</h2>
+        <p>Uploads your local rows to Turso. Existing rows are updated and new rows are added.</p>
+        <label class="opt"><input type="checkbox" id="mirror"> Replace Turso completely (also deletes rows that are not in your local file)</label>
+        <button id="push">Sync to Turso</button>
+      </section>
+    </div>
+  </details>
+
+  <h3>Table contents <button id="refresh" type="button">Refresh</button></h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Table</th><th>Local rows</th><th>Turso rows</th><th>Content</th></tr></thead>
+    <tbody id="rows"><tr><td colspan="4">Loading…</td></tr></tbody>
+  </table></div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const msg = $("msg");
+const buttons = ["sync", "pull", "push"].map($);
+
+function show(text, kind) {
+  msg.textContent = text; msg.className = kind; msg.style.display = "block";
+}
+
+async function loadStatus() {
+  const body = $("rows");
+  try {
+    const s = await (await fetch("/api/status")).json();
+    const errs = [];
+    if (s.local.error) errs.push("Local: " + s.local.error);
+    if (s.turso.error) errs.push("Turso: " + s.turso.error);
+    const L = s.local.counts || {}, T = s.turso.counts || {};
+    const names = [...new Set([...Object.keys(L), ...Object.keys(T)])].sort();
+    body.innerHTML = "";
+    for (const n of names) {
+      const tr = document.createElement("tr");
+      const same = L[n] && T[n] && L[n].hash === T[n].hash;
+      tr.innerHTML = `<td></td><td class="n">${L[n]?.count ?? "–"}</td><td class="n">${T[n]?.count ?? "–"}</td>
+        <td class="${same ? "same" : "diff"}">${same ? "Match" : "Different"}</td>`;
+      tr.firstChild.textContent = n;
+      body.appendChild(tr);
+    }
+    if (!names.length) body.innerHTML = '<tr><td colspan="4">No tables found.</td></tr>';
+    if (errs.length) show(errs.join(" | "), "bad");
+  } catch (e) {
+    body.innerHTML = '<tr><td colspan="4" class="err">Could not load counts. Is the sync server running?</td></tr>';
+  }
+}
+
+function summary(d) {
+  if (d.report) {
+    const lines = Object.entries(d.report).map(([t, r]) =>
+      `${t}: ${r.toLocal} to local, ${r.toTurso} to Turso` + (r.conflicts ? `, ${r.conflicts} changed on both sides` : ""));
+    let text = `Done in ${(d.ms / 1000).toFixed(1)}s.\n` + lines.join("\n");
+    if (d.conflictFile) text += `\nSome rows were changed on both sides. The version that was replaced is saved in ${d.conflictFile} (next to sync-server.mjs).`;
+    return text;
+  }
+  const total = Object.values(d.counts).reduce((a, b) => a + b, 0);
+  return `Done in ${(d.ms / 1000).toFixed(1)}s. Copied ${total} rows across ${Object.keys(d.counts).length} tables.`;
+}
+
+async function run(url, label) {
+  buttons.forEach((b) => (b.disabled = true));
+  show(label + "…", "");
+  try {
+    const r = await fetch(url, { method: "POST", headers: { "X-Sync": "1" } });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || "Sync failed");
+    show(summary(d), "ok");
+  } catch (e) {
+    show("Sync failed: " + e.message, "bad");
+  } finally {
+    buttons.forEach((b) => (b.disabled = false));
+    loadStatus();
+  }
+}
+
+$("sync").onclick = () => run("/api/sync", "Syncing both ways");
+$("pull").onclick = () => {
+  if (confirm("Replace your local database with the data from Turso? Local-only products will be lost.")) run("/api/pull", "Syncing to local");
+};
+$("push").onclick = () => {
+  const mirror = $("mirror").checked;
+  const ask = mirror
+    ? "Replace Turso completely with your local data? Rows that exist only in Turso (for example, added from your phone) will be deleted."
+    : "Upload your local rows to Turso?";
+  if (confirm(ask)) run("/api/push" + (mirror ? "?mode=mirror" : ""), "Syncing to Turso");
+};
+$("refresh").onclick = loadStatus;
+loadStatus();
+</script>
+</body>
+</html>
