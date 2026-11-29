@@ -29,13 +29,19 @@ function safeParseJson(val) {
   }
 }
 
-// Lowest GST-inclusive variant price (same rule the storefront uses)
+// Lowest GST-inclusive variant price (same rules as admin, storefront & product page):
+// - Rate typed in "Incl. GST" mode  -> used as is
+// - Rate typed in "Ex-GST" mode     -> + GST
+// - No rate: Incl. GST -> MRP - discount | Ex-GST -> MRP + GST - discount
 const MIN_PRICE_SQL = `COALESCE((
-  SELECT MIN(
-    (CASE WHEN COALESCE(v.price, 0) = 0 AND v.mrp > 0 AND v.discount_percent > 0
-      THEN v.mrp * (1 - v.discount_percent / 100.0)
-      ELSE COALESCE(v.price, 0) END)
-    * (1 + COALESCE(v.gst_percent, products.gst_percent, 18) / 100.0))
+  SELECT MIN(NULLIF(ROUND(
+    CASE WHEN COALESCE(v.price, 0) > 0
+      THEN CASE WHEN v.price_tax_mode = 'inc'
+        THEN v.price
+        ELSE v.price * (1 + COALESCE(v.gst_percent, products.gst_percent, 18) / 100.0) END
+      ELSE COALESCE(v.mrp, 0) * (1 - COALESCE(v.discount_percent, products.discount_percent, 0) / 100.0)
+        * (CASE WHEN v.price_tax_mode = 'inc' THEN 1 ELSE 1 + COALESCE(v.gst_percent, products.gst_percent, 18) / 100.0 END)
+    END, 0), 0))
   FROM product_variants v WHERE v.product_id = products.id
 ), 1e18)`;
 
@@ -170,16 +176,17 @@ async function createProduct(tool) {
   const defaultGstPct = Number(tool.gst_percent ?? 18) || 0;
 
   const variants = (Array.isArray(tool.variants) ? tool.variants : []).map((v, idx) => {
-    const exGst = Number(v.price) || 0;
+    // "price" and "mrp" are stored exactly as entered, in the chosen tax mode
+    const enteredRate = Number(v.price) || 0;
     const vDisc = Number(v.discount_percent ?? discountPct) || 0;
     const vGst = Number(v.gst_percent ?? defaultGstPct) || 0;
     const taxMode = v.price_tax_mode === 'inc' ? 'inc' : 'ex';
 
     let mrp = Number(v.mrp) || 0;
-    if (!mrp && exGst > 0 && vDisc > 0 && vDisc < 100) {
-      mrp = Number((exGst / (1 - vDisc / 100)).toFixed(2));
-    } else if (!mrp) {
-      mrp = exGst;
+    if (!mrp && enteredRate > 0) {
+      mrp = vDisc > 0 && vDisc < 100
+        ? Number((enteredRate / (1 - vDisc / 100)).toFixed(2))
+        : enteredRate;
     }
 
     return {
@@ -192,7 +199,7 @@ async function createProduct(tool) {
       discount_percent: vDisc,
       gst_percent: vGst,
       price_tax_mode: taxMode,
-      price: exGst,
+      price: enteredRate,
       stock: String(v.stock || 'In Stock').trim(),
       custom_specs: JSON.stringify(safeParseJson(v.custom_specs)),
     };
