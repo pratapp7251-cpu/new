@@ -68,7 +68,7 @@
       }
 
       try {
-        const res = await fetch(`/api/products?id=${encodeURIComponent(id)}`);
+        const res = await fetch(`/api/products?id=${encodeURIComponent(id)}&_=${Date.now()}`, { cache: 'no-store' });
         const data = await res.json();
         const product = (data.products || []).find(p => String(p.id) === String(id));
 
@@ -114,46 +114,34 @@
       }
     }
 
+    // Same rules as admin. Shown prices are always the final GST-inclusive amounts.
+    //  Incl. GST : price = MRP - discount
+    //  Ex-GST    : price = MRP + GST - discount
     function computeVariantPricing(product, variant = {}) {
-  const discPct = Number(variant.discount_percent ?? product.discount_percent ?? 0) || 0;
-  const gstPct = Number(variant.gst_percent ?? product.gst_percent ?? 18) || 0;
-  const taxMode = variant.price_tax_mode === 'inc' ? 'inc' : 'ex';
+      const discPct = Number(variant.discount_percent ?? product.discount_percent ?? 0) || 0;
+      const gstPct = Number(variant.gst_percent ?? product.gst_percent ?? 18) || 0;
+      const taxMode = variant.price_tax_mode === 'inc' ? 'inc' : 'ex';
+      const gf = 1 + gstPct / 100;
+      const mult = taxMode === 'inc' ? 1 : gf;
 
-  const rawMrp = Number(variant.mrp) || 0;
-  const rawPrice = Number(variant.price) || 0;
+      const rawMrp = Number(variant.mrp) || 0;
+      const rawPrice = Number(variant.price) || 0;
 
-  let exGst = rawPrice;
-  let mrpExGst = rawMrp;
+      let rateIncl = 0;
+      if (rawPrice > 0) rateIncl = rawPrice * mult;
+      else if (rawMrp > 0) rateIncl = rawMrp * (1 - discPct / 100) * mult;
+      const mrpIncl = rawMrp > 0 ? rawMrp * mult : rateIncl;
 
-  if (mrpExGst > 0 && discPct > 0 && rawPrice === 0) {
-    exGst = mrpExGst * (1 - discPct / 100);
-  } else if (exGst > 0 && discPct > 0 && discPct < 100 && (!mrpExGst || mrpExGst <= exGst)) {
-    mrpExGst = exGst / (1 - discPct / 100);
-  } else if (mrpExGst === 0 && exGst > 0) {
-    mrpExGst = exGst;
-  }
-
-  // If variant.price is already stored as GST-inclusive (e.g. direct Incl. GST without prior division),
-  // keep rawPrice as-is; otherwise compute GST-inclusive display price from Ex-GST.
-  const alreadyIncl = Boolean(variant.already_incl_gst);
-  const shownRate = alreadyIncl
-    ? rawPrice
-    : Number((exGst * (1 + gstPct / 100)).toFixed(2));
-  const shownMrp = alreadyIncl
-    ? rawMrp
-    : Number((mrpExGst * (1 + gstPct / 100)).toFixed(2));
-  const gstTag = taxMode === 'inc' ? `Incl. ${gstPct}% GST` : `+ ${gstPct}% GST`;
-
-  return {
-    discPct,
-    gstPct,
-    taxMode,
-    gstTag,
-    exGst: Number(exGst.toFixed(2)),
-    shownRate,
-    shownMrp
-  };
-}
+      return {
+        discPct,
+        gstPct,
+        taxMode,
+        gstTag: `Incl. ${gstPct}% GST`,
+        exGst: Number((rateIncl / gf).toFixed(2)),
+        shownRate: Math.round(rateIncl),
+        shownMrp: Math.round(mrpIncl)
+      };
+    }
 
     function formatINR(val) {
       return `₹${Number(val || 0).toLocaleString('en-IN', {
@@ -184,8 +172,8 @@
       const distinctPkgs = new Set(variants.map(x => (x.packaging || '').trim()).filter(Boolean));
 
       const imgHtml = hasValue(p.image)
-        ? `<img src="${escapeAttr(p.image)}" alt="${escapeHtml(p.name)}" class="max-h-96 max-w-full object-contain" />`
-        : `<div class="h-72 flex items-center justify-center text-sm text-gray-400">No Image Available</div>`;
+        ? `<img src="${escapeAttr(p.image)}" alt="${escapeHtml(p.name)}" class="w-full aspect-square object-contain bg-white" />`
+        : `<div class="w-full aspect-square flex items-center justify-center text-sm text-gray-400">No Image Available</div>`;
 
       const sizeButtons = variants.map((item, idx) => {
         const pillExtras = [];

@@ -13,6 +13,26 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 
+
+// Final GST-inclusive price (same rules as admin & product page)
+function variantFinalPrice(product, v) {
+  const gst = Number(v.gst_percent ?? product.gst_percent ?? 18) || 0;
+  const disc = Number(v.discount_percent ?? product.discount_percent ?? 0) || 0;
+  const gf = 1 + gst / 100;
+  const inc = v.price_tax_mode === 'inc';
+  const price = Number(v.price) || 0;
+  const mrp = Number(v.mrp) || 0;
+  // Incl. GST: price = MRP - discount | Ex-GST: price = MRP + GST - discount
+  let final = 0;
+  if (price > 0) final = inc ? price : price * gf;
+  else if (mrp > 0) final = (mrp * (1 - disc / 100)) * (inc ? 1 : gf);
+  return Math.round(final);
+}
+
+function fmtPrice(n) {
+  return `₹${Number(n).toLocaleString('en-IN', { minimumFractionDigits: n % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 })}`;
+}
+
 async function loadStorefrontData() {
   const grid = document.getElementById('storeProductsGrid');
   if (grid) {
@@ -21,8 +41,8 @@ async function loadStorefrontData() {
 
   try {
     const [prodRes, catRes] = await Promise.all([
-      fetch('/api/products'),
-      fetch('/api/categories')
+      fetch('/api/products', { cache: 'no-store' }),
+      fetch('/api/categories', { cache: 'no-store' })
     ]);
 
     const prodData = await prodRes.json();
@@ -98,11 +118,11 @@ function renderProducts() {
     const first = variants[0];
 
     const optionsHtml = variants.map((v, idx) =>
-      `<option value="${idx}">${escapeHtml(v.size)} — ₹${Number(v.price).toLocaleString('en-IN')}</option>`
+      `<option value="${idx}">${escapeHtml(v.size)} — ${fmtPrice(variantFinalPrice(item, v))}</option>`
     ).join('');
 
     const imgHtml = item.image
-      ? `<img src="${item.image}" alt="${escapeHtml(item.name)}" class="max-h-full max-w-full object-contain" />`
+      ? `<img src="${item.image}" alt="${escapeHtml(item.name)}" class="w-full h-full object-contain" />`
       : `<span class="text-xs text-slate-400">No Image</span>`;
 
     return `
@@ -113,7 +133,7 @@ function renderProducts() {
             <span id="sku-${item.id}" class="font-mono text-[11px] text-slate-400">${escapeHtml(first.sku)}</span>
           </div>
 
-          <div class="w-full h-36 rounded-xl border border-slate-800 blueprint-bg p-3 flex items-center justify-center">
+          <div class="w-full aspect-square rounded-xl border border-slate-800 bg-white overflow-hidden flex items-center justify-center">
             ${imgHtml}
           </div>
 
@@ -132,7 +152,7 @@ function renderProducts() {
 
           <div class="flex items-center justify-between">
             <span id="price-${item.id}" class="font-mono font-extrabold text-lg text-amber-500">
-              ₹${Number(first.price).toLocaleString('en-IN')}
+              ${fmtPrice(variantFinalPrice(item, first))}
             </span>
             <button type="button" onclick="addToCart('${item.id}')"
               class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold">
@@ -151,7 +171,7 @@ function onVariantChange(productId, idx) {
   if (!variant) return;
 
   document.getElementById(`sku-${productId}`).textContent = variant.sku;
-  document.getElementById(`price-${productId}`).textContent = `₹${Number(variant.price).toLocaleString('en-IN')}`;
+  document.getElementById(`price-${productId}`).textContent = fmtPrice(variantFinalPrice(product, variant));
 }
 
 function addToCart(productId) {
@@ -172,7 +192,7 @@ function addToCart(productId) {
       name: product.name,
       size: variant.size,
       sku: variant.sku,
-      price: Number(variant.price) || 0,
+      price: variantFinalPrice(product, variant),
       image: product.image || '',
       qty: 1
     });

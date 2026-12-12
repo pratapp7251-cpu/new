@@ -226,26 +226,32 @@ function handleImageUrlInput(url) {
   }
 }
 
+// Every uploaded image becomes the same 600x600 square (white background,
+// image scaled to fit and centred), so all products look identical in size.
 function compressAndPreviewImage(file) {
   const reader = new FileReader();
   reader.onload = event => {
     const img = new Image();
     img.onload = () => {
-      const MAX = 500;
-      let w = img.width;
-      let h = img.height;
-      if (w > h && w > MAX) { h = Math.round((h * MAX) / w); w = MAX; }
-      else if (h > MAX) { w = Math.round((w * MAX) / h); h = MAX; }
-
+      const SIZE = 600;
+      const PAD = 24;
       const canvas = document.createElement('canvas');
-      canvas.width = w;
-      canvas.height = h;
-      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      canvas.width = SIZE;
+      canvas.height = SIZE;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, SIZE, SIZE);
+      ctx.imageSmoothingQuality = 'high';
 
-      ADMIN.currentImageData = canvas.toDataURL('image/jpeg', 0.82);
+      const scale = Math.min((SIZE - PAD * 2) / img.width, (SIZE - PAD * 2) / img.height);
+      const w = Math.round(img.width * scale);
+      const h = Math.round(img.height * scale);
+      ctx.drawImage(img, Math.round((SIZE - w) / 2), Math.round((SIZE - h) / 2), w, h);
+
+      ADMIN.currentImageData = canvas.toDataURL('image/jpeg', 0.85);
       document.getElementById('toolImageUrlInput').value = '';
       showImagePreview(ADMIN.currentImageData);
-      showToast('Image compressed & ready');
+      showToast('Image resized to 600×600 & ready');
     };
     img.src = event.target.result;
   };
@@ -323,69 +329,43 @@ function formatINR(num) {
 }
 
 /**
- * Pricing rules:
- * - Discount is always applied on Ex-GST MRP.
- * - If taxMode === 'ex':
- *     exGstRate = exGstMrp * (1 - discPct/100)
- *     finalDisplayRate = exGstRate * (1 + gstPct/100)   <-- GST added on storefront
- * - If taxMode === 'inc':
- *     exGstMrp = rawMrp / (1 + gstPct/100)
- *     exGstRate = exGstMrp * (1 - discPct/100)
- *     finalDisplayRate = exGstRate * (1 + gstPct/100)   <-- matches entered Incl. GST after discount on Ex-GST
+ * Pricing rules (single source of truth):
+ * - MRP and Rate fields always hold exactly what the admin TYPED, in the mode chosen
+ *   in "Tax mode" (Ex-GST or Incl. GST). They are saved as typed and never converted
+ *   back into the field, so reopening a product shows the same numbers.
+ * - rate_ex_gst / rate_incl_gst are derived values saved alongside.
  */
 function computeRowAmounts(row, fallbackDiscPct = 0, fallbackGstPct = 18) {
   const discInput = parseFloat(document.getElementById('toolDiscountInput')?.value);
   const discPct = !isNaN(discInput) ? Math.min(Math.max(discInput, 0), 99.99) : (Number(fallbackDiscPct) || 0);
 
-  const rowGstRaw = row.querySelector('[data-field="gst_percent"]')?.value;
-  const parsedRowGst = parseFloat(rowGstRaw);
+  const parsedRowGst = parseFloat(row.querySelector('[data-field="gst_percent"]')?.value);
   const gstPct = !isNaN(parsedRowGst) ? Math.max(parsedRowGst, 0) : (Number(fallbackGstPct) || 18);
 
   const taxMode = row.querySelector('[data-field="price_tax_mode"]')?.value === 'inc' ? 'inc' : 'ex';
   const mrpInput = parseFloat(row.querySelector('[data-field="mrp"]')?.value) || 0;
   const rateInput = parseFloat(row.querySelector('[data-field="price"]')?.value) || 0;
+  const gf = 1 + gstPct / 100;
 
-  let mrpExGst = 0;
-  let rateExGst = 0;
+  // Tax mode says how MRP and Rate are typed:
+  //  Incl. GST : MRP already has GST  -> price = MRP - discount
+  //  Ex-GST    : MRP is without GST   -> price = MRP + GST - discount
+  const toEx = x => (taxMode === 'inc' ? x / gf : x);
 
-  if (mrpInput > 0) {
-    mrpExGst = taxMode === 'inc' && gstPct > 0
-      ? mrpInput / (1 + gstPct / 100)
-      : mrpInput;
-    rateExGst = discPct > 0
-      ? mrpExGst * (1 - discPct / 100)
-      : mrpExGst;
-  } else if (rateInput > 0) {
-    if (taxMode === 'inc') {
-      const rateInclInput = rateInput;
-      const baseEx = gstPct > 0 ? rateInclInput / (1 + gstPct / 100) : rateInclInput;
-      rateExGst = baseEx;
-      mrpExGst = discPct > 0 ? baseEx / (1 - discPct / 100) : baseEx;
-    } else {
-      rateExGst = rateInput;
-      mrpExGst = discPct > 0 ? rateInput / (1 - discPct / 100) : rateInput;
-    }
-  }
-
-  mrpExGst = Number((mrpExGst || 0).toFixed(2));
-  rateExGst = Number((rateExGst || 0).toFixed(2));
+  const enteredRate = rateInput > 0 ? rateInput : mrpInput * (1 - discPct / 100);
+  const rateExGst = Number(toEx(enteredRate).toFixed(2));
+  const mrpExGst = Number(toEx(mrpInput).toFixed(2));
   const gstAmount = Number((rateExGst * (gstPct / 100)).toFixed(2));
-  const rateInclGst = Number((rateExGst + gstAmount).toFixed(2));
-  const mrpInclGst = Number((mrpExGst * (1 + gstPct / 100)).toFixed(2));
+  // Final prices are whole rupees
+  const rateInclGst = Math.round(rateExGst + gstAmount);
+  const mrpInclGst = Math.round(mrpExGst * gf);
 
-  return {
-    discPct,
-    gstPct,
-    taxMode,
-    mrpExGst,
-    rateExGst,
-    gstAmount,
-    rateInclGst,
-    mrpInclGst
-  };
+  return { discPct, gstPct, taxMode, mrpExGst, rateExGst, gstAmount, rateInclGst, mrpInclGst };
 }
 
-function recalculateAllVariantPrices() {
+// trigger: 'mrp' | 'discount' -> auto-fill Rate from MRP (same tax mode, no GST conversion)
+//          'rate' / '' / 'gst' / 'mode' -> only refresh the preview, never touch typed values
+function recalculateAllVariantPrices(trigger = '') {
   const defaultDisc = parseFloat(document.getElementById('toolDiscountInput')?.value) || 0;
   const defaultGst = parseFloat(document.getElementById('toolGstInput')?.value) || 18;
 
@@ -393,17 +373,28 @@ function recalculateAllVariantPrices() {
     const mrpVal = parseFloat(row.querySelector('[data-field="mrp"]')?.value) || 0;
     const rateEl = row.querySelector('[data-field="price"]');
     const previewEl = row.querySelector('.var-gst-preview');
-    const calc = computeRowAmounts(row, defaultDisc, defaultGst);
 
-    if (mrpVal > 0 && rateEl) {
-      rateEl.value = calc.rateExGst;
+    if ((trigger === 'mrp' || trigger === 'discount' || trigger === 'gst' || trigger === 'mode' || trigger === 'all') && mrpVal > 0 && rateEl) {
+      // Rate = MRP - discount, kept in the same tax mode as the MRP.
+      // Incl. GST rate IS the final price -> whole rupees. Ex-GST rate keeps paise (final is rounded after GST).
+      const rowMode = row.querySelector('[data-field="price_tax_mode"]')?.value === 'inc' ? 'inc' : 'ex';
+      const autoRate = mrpVal * (1 - defaultDisc / 100);
+      rateEl.value = rowMode === 'inc' ? Math.round(autoRate) : Number(autoRate.toFixed(2));
     }
 
+    const calc = computeRowAmounts(row, defaultDisc, defaultGst);
     if (previewEl) {
-      const modeText = calc.taxMode === 'inc'
-        ? `Entered Incl. GST → Ex-GST: ${formatINR(calc.rateExGst)} | Final (Incl. ${calc.gstPct}% GST): ${formatINR(calc.rateInclGst)}`
-        : `Entered Ex-GST: ${formatINR(calc.rateExGst)} + ${calc.gstPct}% GST (${formatINR(calc.gstAmount)}) = Storefront Total: ${formatINR(calc.rateInclGst)}`;
-      previewEl.textContent = modeText;
+      const expectedRate = mrpVal * (1 - calc.discPct / 100);
+      const expectedFinal = Math.round(expectedRate * (calc.taxMode === 'inc' ? 1 : 1 + calc.gstPct / 100));
+      const mismatch = mrpVal > 0 && calc.rateInclGst !== expectedFinal;
+
+      previewEl.textContent = (calc.taxMode === 'inc'
+        ? `Incl. GST: Rate ${formatINR(calc.rateInclGst)} (Ex-GST ${formatINR(calc.rateExGst)} + ${calc.gstPct}% GST ${formatINR(calc.gstAmount)})`
+        : `Ex-GST: Rate ${formatINR(calc.rateExGst)} + ${calc.gstPct}% GST (${formatINR(calc.gstAmount)}) = Final ${formatINR(calc.rateInclGst)}`)
+        + (mismatch
+          ? `  ⚠ MRP ${formatINR(mrpVal)} − ${calc.discPct}% disc should be ${formatINR(expectedFinal)} → click "Recalculate Rates from MRP"`
+          : `  ✓ = MRP ${formatINR(mrpVal)} − ${calc.discPct}% disc`);
+      previewEl.style.color = mismatch ? '#fbbf24' : '';
     }
   });
 }
@@ -421,6 +412,8 @@ function extractVariantsFromDom() {
     });
 
     const calc = computeRowAmounts(row, defaultDisc, defaultGst);
+    const mrpRaw = getVal('mrp');
+    const rateRaw = getVal('price');
 
     return {
       size: getVal('size'),
@@ -428,19 +421,94 @@ function extractVariantsFromDom() {
       finish: getVal('finish'),
       packaging: getVal('packaging'),
       sku: getVal('sku'),
-      mrpRaw: getVal('mrp'),
-      enteredRateRaw: getVal('price'),
+      mrpRaw,
+      enteredRateRaw: rateRaw,
       price_tax_mode: calc.taxMode,
       gst_percent: calc.gstPct,
       discount_percent: calc.discPct,
-      mrp: calc.mrpExGst,
-      price: calc.rateExGst,
+      // saved exactly as typed (in the chosen tax mode) so editing never shifts the price
+      mrp: mrpRaw !== '' ? Number(mrpRaw) : 0,
+      price: rateRaw !== '' ? Number(rateRaw) : (calc.rateExGst && calc.taxMode === 'inc' ? calc.rateInclGst : calc.rateExGst),
       rate_ex_gst: calc.rateExGst,
       rate_incl_gst: calc.rateInclGst,
       stock: getVal('stock') || 'In Stock',
       custom_specs
     };
   });
+}
+
+async function saveToolEntry(e) {
+  e.preventDefault();
+  const editId = document.getElementById('editingToolId').value;
+  const defaultFinish = document.getElementById('toolFinishInput').value;
+  const discountPct = parseFloat(document.getElementById('toolDiscountInput').value) || 0;
+  const defaultGstPct = parseFloat(document.getElementById('toolGstInput').value) || 0;
+
+  const variants = extractVariantsFromDom()
+    .map((v, idx) => {
+      const hasAnyInput = v.size || v.opening || v.sku || v.mrpRaw !== '' || v.enteredRateRaw !== '';
+      if (!hasAnyInput) return null;
+
+      return {
+        size: v.size || 'Standard',
+        opening: v.opening || '',
+        finish: v.finish || defaultFinish,
+        packaging: v.packaging || '',
+        sku: v.sku || `SKU-${Date.now().toString().slice(-4)}-${idx + 1}`,
+        mrp: v.mrp,
+        discount_percent: discountPct,
+        gst_percent: v.gst_percent,
+        price_tax_mode: v.price_tax_mode,
+        price: v.price,
+        rate_ex_gst: v.rate_ex_gst,
+        rate_incl_gst: v.rate_incl_gst,
+        stock: v.stock || 'In Stock',
+        custom_specs: v.custom_specs || {}
+      };
+    })
+    .filter(Boolean);
+
+  if (variants.length === 0) {
+    showToast('Add at least one variant with size, SKU, or price.', true);
+    return;
+  }
+
+  const payload = {
+    id: editId || `tool-${Date.now()}`,
+    category: document.getElementById('toolCategorySelect').value,
+    sub_category: document.getElementById('toolSubCategoryInput').value.trim(),
+    brand: document.getElementById('toolBrandInput').value.trim(),
+    name: document.getElementById('toolNameInput').value.trim(),
+    series: document.getElementById('toolSeriesInput').value.trim(),
+    finish: defaultFinish,
+    discount_percent: discountPct,
+    gst_percent: defaultGstPct,
+    description: document.getElementById('toolDescInput').value.trim(),
+    image: ADMIN.currentImageData,
+    variants
+  };
+
+  try {
+    const res = await fetch('/api/products', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const text = await res.text();
+    let parsed = {};
+    try { parsed = JSON.parse(text); } catch (_) {}
+
+    if (!res.ok) {
+      throw new Error(parsed.error || parsed.message || `HTTP ${res.status}: ${text.slice(0, 120)}`);
+    }
+
+    resetUploadForm();
+    await fetchProductsFromSQLite();
+    showToast(editId ? `Updated "${payload.name}" in SQLite` : `Saved "${payload.name}" to SQLite & Storefront!`);
+  } catch (err) {
+    console.error('Save error:', err);
+    showToast(err.message, true);
+  }
 }
 
 function rebuildVariantRowsPreservingValues() {
@@ -499,19 +567,19 @@ function addVariantRow(vOrSize = {}, skuArg = '', priceArg = '', stockArg = 'In 
       <input type="text" data-field="sku" value="${escapeAttr(v.sku || '')}" placeholder="Product No. / SKU"
         class="var-sku px-2 py-1.5 rounded border border-slate-700 bg-slate-900 text-white font-mono" />
       <input type="number" step="any" inputmode="decimal" data-field="mrp" value="${escapeAttr(displayMrp)}" placeholder="MRP ₹"
-        oninput="recalculateAllVariantPrices()"
+        oninput="recalculateAllVariantPrices('mrp')"
         class="px-2 py-1.5 rounded border border-slate-700 bg-slate-900 text-white font-mono" />
       <input type="number" step="any" inputmode="decimal" data-field="price" value="${escapeAttr(displayRate)}" placeholder="Rate ₹"
-        oninput="recalculateAllVariantPrices()"
+        oninput="recalculateAllVariantPrices('rate')"
         class="var-price px-2 py-1.5 rounded border border-slate-700 bg-slate-900 text-amber-300 font-mono" />
-      <select data-field="price_tax_mode" onchange="recalculateAllVariantPrices()"
+      <select data-field="price_tax_mode" onchange="recalculateAllVariantPrices('mode')"
         class="px-1.5 py-1.5 rounded border border-slate-700 bg-slate-900 text-amber-200 font-semibold">
         <option value="ex" ${taxMode === 'ex' ? 'selected' : ''}>Ex-GST (+GST)</option>
         <option value="inc" ${taxMode === 'inc' ? 'selected' : ''}>Incl. GST (No +GST)</option>
       </select>
       <div class="flex items-center gap-1">
         <input type="number" step="any" inputmode="decimal" min="0" max="100" data-field="gst_percent" value="${escapeAttr(rowGst)}" placeholder="GST %"
-          oninput="recalculateAllVariantPrices()" title="GST %"
+          oninput="recalculateAllVariantPrices('gst')" title="GST %"
           class="w-full px-2 py-1.5 rounded border border-slate-700 bg-slate-900 text-emerald-300 font-mono" />
         <span class="text-slate-400 font-bold">%</span>
       </div>
@@ -643,7 +711,7 @@ function toggleAllVariantsTaxMode() {
     sel.value = nextMode;
   });
 
-  recalculateAllVariantPrices();
+  recalculateAllVariantPrices('mode');
   syncBulkGstToggleButton();
   showToast(
     nextMode === 'inc'
@@ -747,73 +815,6 @@ async function fetchProductsFromSQLite() {
     renderAdminInventory();
   } catch (err) {
     showToast('Could not fetch from SQLite server', true);
-  }
-}
-
-async function saveToolEntry(e) {
-  e.preventDefault();
-  const editId = document.getElementById('editingToolId').value;
-  const defaultFinish = document.getElementById('toolFinishInput').value;
-  const discountPct = parseFloat(document.getElementById('toolDiscountInput').value) || 0;
-  const defaultGstPct = parseFloat(document.getElementById('toolGstInput').value) || 0;
-
-  const variants = extractVariantsFromDom()
-    .map((v, idx) => {
-      const hasAnyInput = v.size || v.opening || v.sku || v.mrpRaw !== '' || v.enteredRateRaw !== '';
-      if (!hasAnyInput) return null;
-
-      return {
-        size: v.size || 'Standard',
-        opening: v.opening || '',
-        finish: v.finish || defaultFinish,
-        packaging: v.packaging || '',
-        sku: v.sku || `SKU-${Date.now().toString().slice(-4)}-${idx + 1}`,
-        mrp: v.mrp,
-        discount_percent: discountPct,
-        gst_percent: v.gst_percent,
-        price_tax_mode: v.price_tax_mode,
-        price: v.price,
-        rate_ex_gst: v.rate_ex_gst,
-        rate_incl_gst: v.rate_incl_gst,
-        stock: v.stock || 'In Stock',
-        custom_specs: v.custom_specs || {}
-      };
-    })
-    .filter(Boolean);
-
-  if (variants.length === 0) {
-    showToast('Add at least one variant with size, SKU, or price.', true);
-    return;
-  }
-
-  const payload = {
-    id: editId || `tool-${Date.now()}`,
-    category: document.getElementById('toolCategorySelect').value,
-    sub_category: document.getElementById('toolSubCategoryInput').value.trim(),
-    brand: document.getElementById('toolBrandInput').value.trim(),
-    name: document.getElementById('toolNameInput').value.trim(),
-    series: document.getElementById('toolSeriesInput').value.trim(),
-    finish: defaultFinish,
-    discount_percent: discountPct,
-    gst_percent: defaultGstPct,
-    description: document.getElementById('toolDescInput').value.trim(),
-    image: ADMIN.currentImageData,
-    variants
-  };
-
-  try {
-    const res = await fetch('/api/products', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-    if (!res.ok) throw new Error('Failed to save product');
-
-    resetUploadForm();
-    await fetchProductsFromSQLite();
-    showToast(editId ? `Updated "${payload.name}" in SQLite` : `Saved "${payload.name}" to SQLite & Storefront!`);
-  } catch (err) {
-    showToast(err.message, true);
   }
 }
 
@@ -978,7 +979,7 @@ function renderAdminInventory() {
       const ex = Number(v.price) || 0;
       const g = Number(v.gst_percent ?? tool.gst_percent ?? 18) || 0;
       const mode = v.price_tax_mode === 'inc' ? 'inc' : 'ex';
-      return mode === 'inc' ? ex : ex * (1 + g / 100);
+      return Math.round(mode === 'inc' ? ex : ex * (1 + g / 100));
     });
 
     const minR = shownRates.length ? Math.min(...shownRates) : 0;
@@ -986,8 +987,8 @@ function renderAdminInventory() {
     const rangeText = minR === maxR ? formatINR(minR) : `${formatINR(minR)} – ${formatINR(maxR)}`;
 
     const imgHtml = tool.image
-      ? `<img src="${escapeAttr(tool.image)}" alt="" class="w-14 h-11 rounded-lg object-contain border border-slate-700/50 blueprint-bg p-1 shrink-0" />`
-      : `<div class="w-14 h-11 rounded-lg border border-slate-800 blueprint-bg flex items-center justify-center text-[10px] text-slate-500 shrink-0">No Img</div>`;
+      ? `<img src="${escapeAttr(tool.image)}" alt="" class="w-12 h-12 rounded-lg object-contain border border-slate-700/50 bg-white shrink-0" />`
+      : `<div class="w-12 h-12 rounded-lg border border-slate-800 blueprint-bg flex items-center justify-center text-[10px] text-slate-500 shrink-0">No Img</div>`;
 
     return `
       <tr class="hover:bg-slate-500/5 transition">
