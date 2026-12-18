@@ -670,6 +670,7 @@
             : [{ size: 'Standard', sku: 'N/A', price: 0, stock: 'In Stock' }];
           const v0 = variants[0];
           const pricing0 = computeVariantPricing(p, v0);
+          const isOutOfStock = /out\\s*of\\s*stock|unavailable|\\b0\\b/i.test(String(v0.stock || ''));
           const detailUrl = `/product.html?id=${encodeURIComponent(p.id)}`;
           const brandName = p.brand || 'Taparia';
 
@@ -729,10 +730,9 @@
                   ${renderPriceHtml(pricing0)}
                 </div>
 
-                <button type="button" onclick="addToCart('${escapeAttr(p.id)}')"
-                  class="w-full py-2 rounded-md bg-red-600 hover:bg-red-700 text-white text-xs font-bold uppercase tracking-wide transition">
-                  Add to Cart
-                </button>
+                ${isOutOfStock
+                  ? `<a href="${detailUrl}" class="block w-full py-2 rounded-md bg-amber-500 hover:bg-amber-600 text-center text-slate-950 text-xs font-bold uppercase tracking-wide transition">Request a Quote</a>`
+                  : `<button type="button" onclick="addToCart('${escapeAttr(p.id)}')" class="w-full py-2 rounded-md bg-red-600 hover:bg-red-700 text-white text-xs font-bold uppercase tracking-wide transition">Add to Cart</button>`}
               </div>
             </article>
           `;
