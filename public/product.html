@@ -7,6 +7,44 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body { background-color: #f4f5f7; color: #1f2937; font-family: system-ui, -apple-system, sans-serif; }
+    .ty-recommendations { background:#fff; border:1px solid #e5e7eb; border-radius:10px; padding:18px 20px; box-shadow:0 2px 8px rgba(15,23,42,.035); }
+    .ty-rec-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:16px; }
+    .ty-rec-heading h2 { margin:0; color:#252525; font-size:18px; font-weight:750; }
+    .ty-rec-heading p { margin:5px 0 0; color:#6b7280; font-size:12px; }
+    .ty-rec-eyebrow { margin:0 0 4px; color:#b91c1c; font-size:10px; font-weight:800; letter-spacing:.12em; }
+    .ty-rec-see-all { color:#b91c1c; font-size:12px; font-weight:700; white-space:nowrap; text-decoration:none; }
+    .ty-rec-controls { display:flex; align-items:center; gap:7px; }
+    .ty-rec-arrow { display:grid; place-items:center; width:32px; height:32px; border:1px solid #d1d5db; border-radius:50%; background:#fff; color:#374151; font-size:19px; cursor:pointer; }
+    .ty-rec-arrow:hover { border-color:#b91c1c; color:#b91c1c; }
+    .ty-rec-track { display:grid; grid-auto-columns:minmax(170px,1fr); grid-auto-flow:column; gap:12px; overflow-x:auto; scroll-snap-type:x mandatory; scroll-behavior:smooth; padding:2px 1px 8px; scrollbar-width:thin; }
+    .ty-rec-card { min-width:0; overflow:hidden; display:flex; flex-direction:column; border:1px solid #e5e7eb; border-radius:8px; background:#fff; scroll-snap-align:start; transition:box-shadow .18s,border-color .18s; }
+    .ty-rec-card:hover { border-color:#fca5a5; box-shadow:0 5px 16px rgba(15,23,42,.08); }
+    .ty-rec-image-link { position:relative; display:block; height:150px; overflow:hidden; border-bottom:1px solid #f3f4f6; background:#fff; }
+    .ty-rec-image { width:100%; height:100%; object-fit:contain; padding:10px; }
+    .ty-rec-placeholder { display:grid; place-items:center; color:#9ca3af; background:#f9fafb; font-size:11px; }
+    .ty-rec-ribbon { position:absolute; top:9px; left:9px; padding:4px 7px; border-radius:3px; background:#07866f; color:#fff; font-size:9px; font-weight:800; }
+    .ty-rec-discount { position:absolute; right:8px; bottom:8px; padding:4px 6px; border-radius:3px; background:#e8f7ed; color:#08752d; font-size:10px; font-weight:800; }
+    .ty-rec-body { display:flex; flex:1; flex-direction:column; gap:6px; padding:10px; }
+    .ty-rec-category { color:#9ca3af; font-size:9px; font-weight:700; text-transform:uppercase; }
+    .ty-rec-name { display:-webkit-box; min-height:36px; overflow:hidden; color:#252525; font-size:12px; line-height:1.45; text-decoration:none; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
+    .ty-rec-name:hover { color:#b91c1c; }
+    .ty-rec-price { display:flex; flex-wrap:wrap; align-items:baseline; gap:5px; margin-top:auto; }
+    .ty-rec-price strong { color:#171717; font-size:15px; font-weight:800; }
+    .ty-rec-mrp { color:#888; font-size:10px; text-decoration:line-through; }
+    .ty-rec-tax { color:#777; font-size:9px; }
+    .ty-rec-action { margin-top:4px; padding:7px 8px; border:1px solid #d1d5db; border-radius:4px; color:#374151; font-size:10px; font-weight:750; text-align:center; text-decoration:none; }
+    .ty-rec-action:hover { border-color:#b91c1c; color:#b91c1c; }
+    @media(max-width:640px) {
+      .ty-recommendations { padding:13px; }
+      .ty-rec-heading { align-items:flex-start; }
+      .ty-rec-heading h2 { font-size:16px; }
+      .ty-rec-heading p { max-width:220px; }
+      .ty-rec-track { grid-auto-columns: minmax(145px, 44vw); gap:9px; }
+      .ty-rec-image-link { height:125px; }
+      .ty-rec-body { padding:8px; }
+      .ty-rec-price strong { font-size:13px; }
+      .ty-rec-see-all { font-size:10px; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased">
@@ -123,54 +161,65 @@
           return;
         }
 
-        const cards = products.map(r => {
+        const cards = products.map((r, index) => {
           const variants = r.variants && r.variants.length
             ? r.variants
             : [{ size: 'Standard', sku: '', price: 0, stock: 'In Stock' }];
-          const rates = variants.map(v => computeVariantPricing(r, v).shownRate).filter(rate => Number(rate) > 0);
-          const lowestRate = rates.length ? Math.min(...rates) : 0;
-          const pricing = computeVariantPricing(r, variants[0]);
+          const priced = variants.map(v => computeVariantPricing(r, v)).filter(p => p.shownRate > 0);
+          const pricing = priced.length ? priced.reduce((a, b) => a.shownRate <= b.shownRate ? a : b) : computeVariantPricing(r, variants[0]);
           const imageHtml = hasValue(r.image)
             ? `<img loading="lazy" src="${escapeAttr(r.image)}" alt="${escapeHtml(r.name)}" class="ty-rec-image" />`
-            : `<div class="ty-rec-image ty-rec-placeholder">Product image</div>`;
+            : `<div class="ty-rec-image ty-rec-placeholder">Image coming soon</div>`;
           const hasDiscount = pricing.discPct > 0 && pricing.shownMrp > pricing.shownRate;
-
+          const discount = hasDiscount ? Math.round((1 - pricing.shownRate / pricing.shownMrp) * 100) : 0;
+          const category = [r.category_name, r.sub_category].filter(Boolean).join(' · ');
+          const ribbon = index === 0 ? 'Recommended' : (hasDiscount ? 'Great deal' : '');
           return `
             <article class="ty-rec-card">
               <a href="/product.html?id=${encodeURIComponent(r.id)}" class="ty-rec-image-link">
                 ${imageHtml}
-                <span class="ty-rec-brand">${escapeHtml(r.brand || 'Taparia')}</span>
-                ${hasDiscount ? `<span class="ty-rec-discount">${pricing.discPct}% OFF</span>` : ''}
+                ${ribbon ? `<span class="ty-rec-ribbon">${ribbon}</span>` : ''}
+                ${discount ? `<span class="ty-rec-discount">${discount}% OFF</span>` : ''}
               </a>
               <div class="ty-rec-body">
-                <div class="ty-rec-category">${escapeHtml([r.category_name, r.sub_category].filter(Boolean).join(' · '))}</div>
+                ${category ? `<div class="ty-rec-category">${escapeHtml(category)}</div>` : ''}
                 <a href="/product.html?id=${encodeURIComponent(r.id)}" class="ty-rec-name">${escapeHtml(r.name)}</a>
                 <div class="ty-rec-price">
-                  ${lowestRate > 0 ? `<strong>${formatINR(lowestRate)}</strong>` : '<strong>Request price</strong>'}
-                  <span>Incl. GST</span>
+                  ${pricing.shownRate > 0 ? `<strong>${formatINR(pricing.shownRate)}</strong>` : '<strong>Request price</strong>'}
+                  ${hasDiscount ? `<span class="ty-rec-mrp">${formatINR(pricing.shownMrp)}</span>` : ''}
                 </div>
-                <a href="/product.html?id=${encodeURIComponent(r.id)}" class="ty-rec-action">View product <span aria-hidden="true">→</span></a>
+                <span class="ty-rec-tax">Incl. GST</span>
+                <a href="/product.html?id=${encodeURIComponent(r.id)}" class="ty-rec-action">View product</a>
               </div>
             </article>
           `;
         }).join('');
 
         container.innerHTML = `
-          <section class="ty-recommendations" aria-label="Similar products">
+          <section class="ty-recommendations" aria-label="Recommended similar products">
             <div class="ty-rec-heading">
               <div>
                 <p class="ty-rec-eyebrow">KEEP EXPLORING</p>
-                <h2>Similar products</h2>
-                <p>Related tools selected from the same product category.</p>
+                <h2>Similar Products</h2>
+                <p>Products selected using category, subcategory and product type.</p>
               </div>
-              <a href="/index.html" class="ty-rec-see-all">Browse all products →</a>
+              <div class="ty-rec-controls">
+                <a href="/index.html" class="ty-rec-see-all">View all</a>
+                <button type="button" class="ty-rec-arrow" aria-label="Scroll recommendations left" onclick="scrollRecommendations(-1)">‹</button>
+                <button type="button" class="ty-rec-arrow" aria-label="Scroll recommendations right" onclick="scrollRecommendations(1)">›</button>
+              </div>
             </div>
-            <div class="ty-rec-grid">${cards}</div>
+            <div class="ty-rec-track" id="tyRecommendationTrack">${cards}</div>
           </section>
         `;
       } catch (_) {
         container.innerHTML = '';
       }
+    }
+
+    function scrollRecommendations(direction) {
+      const track = document.getElementById('tyRecommendationTrack');
+      if (track) track.scrollBy({ left: direction * track.clientWidth * 0.8, behavior: 'smooth' });
     }
 
     function hasValue(val) {
