@@ -287,6 +287,23 @@ async function deleteProduct(id) {
   await saveToDisk();
 }
 
+async function moveProductsAndDeleteCategory(sourceName, targetName) {
+  const source = String(sourceName || '').trim();
+  const target = String(targetName || '').trim();
+  if (!source || !target) throw new Error('Choose both categories.');
+  if (source.toLowerCase() === target.toLowerCase()) throw new Error('Choose a different destination category.');
+
+  const db = await getDb();
+  const sourceCheck = await db.execute({ sql: 'SELECT name FROM categories WHERE name = ?', args: [source] });
+  const targetCheck = await db.execute({ sql: 'SELECT name FROM categories WHERE name = ?', args: [target] });
+  if (!rowsToObjects(sourceCheck).length) throw new Error('Source category not found.');
+  if (!rowsToObjects(targetCheck).length) throw new Error('Destination category not found.');
+
+  await db.execute({ sql: 'UPDATE products SET category_name = ? WHERE category_name = ?', args: [target, source] });
+  await db.execute({ sql: 'DELETE FROM categories WHERE name = ?', args: [source] });
+  await saveToDisk();
+}
+
 async function getSortedCategories() {
   const db = await getDb();
   const res = await db.execute(`SELECT name FROM categories ORDER BY name ASC`);
@@ -302,4 +319,5 @@ module.exports = {
   createProduct,
   deleteProduct,
   getSortedCategories,
+  moveProductsAndDeleteCategory,
 };
