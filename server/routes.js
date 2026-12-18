@@ -272,46 +272,45 @@ router.get('/products', async (req, res) => {
 
 router.get('/products/:id/related', async (req, res) => {
   try {
-    // Load the catalogue once and compare IDs as strings. Product IDs may be
-    // returned as numbers by one data source and strings by another.
     const catalogue = await getAllSortedProducts({});
+    const normalize = value => String(value ?? '').trim().toLowerCase();
     const requestedId = String(req.params.id ?? '').trim();
     const p = catalogue.find(item => String(item.id ?? '').trim() === requestedId);
     if (!p) return res.json({ products: [] });
 
-    const normalize = value => String(value ?? '').trim().toLowerCase();
+    const subCategory = normalize(p.sub_category);
+    const typeName = normalize(p.type_name);
+    const category = normalize(p.category_name);
     const currentName = normalize(p.name);
-    const currentCategory = normalize(p.category_name);
-    const currentSubCategory = normalize(p.sub_category);
-    const currentType = normalize(p.type_name);
-    const currentBrand = normalize(p.brand);
 
-    // Never recommend the current product itself, including duplicate rows
-    // with the same ID or exact product name.
-    const candidates = catalogue.filter(item => {
-      const itemId = String(item.id ?? '').trim();
-      const itemName = normalize(item.name);
-      return itemId !== requestedId && itemName && itemName !== currentName;
-    });
+    // Use a strict relevance tier: don't mix unrelated subcategories
+    // (e.g. Allen Keys) into a Wrench recommendation carousel.
+    let tier = [];
+    if (subCategory) {
+      tier = catalogue.filter(item =>
+        String(item.id ?? '').trim() !== requestedId &&
+        normalize(item.name) !== currentName &&
+        normalize(item.sub_category) === subCategory
+      );
+    }
+    if (!tier.length && typeName) {
+      tier = catalogue.filter(item =>
+        String(item.id ?? '').trim() !== requestedId &&
+        normalize(item.name) !== currentName &&
+        normalize(item.type_name) === typeName
+      );
+    }
+    if (!tier.length && category) {
+      tier = catalogue.filter(item =>
+        String(item.id ?? '').trim() !== requestedId &&
+        normalize(item.name) !== currentName &&
+        normalize(item.category_name) === category
+      );
+    }
 
-    const score = item => {
-      const category = normalize(item.category_name);
-      const subCategory = normalize(item.sub_category);
-      const type = normalize(item.type_name);
-      const brand = normalize(item.brand);
-      return (currentType && type === currentType ? 8 : 0) +
-        (currentSubCategory && subCategory === currentSubCategory ? 6 : 0) +
-        (currentCategory && category === currentCategory ? 4 : 0) +
-        (currentBrand && brand === currentBrand ? 1 : 0);
-    };
-
-    const products = candidates
-      .map((item, index) => ({ item, index, relevance: score(item) }))
-      .filter(entry => entry.relevance > 0)
-      .sort((a, b) => b.relevance - a.relevance || a.index - b.index)
-      .map(entry => entry.item)
+    const products = tier
       .filter((item, index, list) =>
-        list.findIndex(other => String(other.id ?? '') === String(item.id ?? '')) === index
+        list.findIndex(other => String(other.id ?? '').trim() === String(item.id ?? '').trim()) === index
       )
       .slice(0, 8);
 
