@@ -193,6 +193,8 @@
                 <label class="mt-2 block text-[11px] text-slate-300">Move its products to</label>
                 <select id="deleteCategoryTarget" class="mt-1 w-full rounded bg-slate-900 border border-slate-700 px-2 py-2 text-xs text-white"></select>
                 <button type="button" onclick="deleteCategoryAndMoveProducts()" class="mt-2 w-full rounded bg-red-700 hover:bg-red-600 px-3 py-2 text-xs font-bold text-white">Move products & delete category</button>
+                <button type="button" onclick="deleteEmptyMainCategory()" class="mt-2 w-full rounded border border-red-700 bg-red-950/50 hover:bg-red-900 px-3 py-2 text-xs font-bold text-red-200">Delete selected category only if empty</button>
+                <p class="mt-1 text-[10px] text-slate-500">This button refuses to delete a category if any products are assigned to it.</p>
               </details>
             </div>
 
