@@ -37,7 +37,10 @@
       </div>
 
       <div class="flex items-center gap-3 shrink-0">
-        <a href="/account.html" class="text-xs sm:text-sm font-bold text-gray-700 hover:text-red-600">Login / Orders</a>
+        <a href="/account.html" aria-label="Customer login and orders" title="Login / My Orders" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-md border border-gray-200 bg-white text-gray-700 hover:border-red-500 hover:text-red-600 text-xs sm:text-sm font-bold transition whitespace-nowrap">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg>
+          <span class="hidden sm:inline">Login / Orders</span><span class="sm:hidden">Login</span>
+        </a>
 <button type="button" onclick="toggleCartDrawer(true)"
           class="flex items-center gap-2 px-3.5 py-2 rounded-md bg-gray-900 hover:bg-gray-800 text-white text-xs sm:text-sm font-bold transition">
           <span>Cart</span>
