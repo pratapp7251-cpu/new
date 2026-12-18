@@ -186,6 +186,36 @@ async function getFacets() {
   }));
 }
 
+function isSafeImageUrl(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return false;
+  if (s.startsWith('/api/images/') || s.startsWith('/images/')) return !s.includes('..');
+  try {
+    const parsed = new URL(s);
+    return parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+// One representative real product image per category for storefront thumbnails
+async function getCategoryImages() {
+  const db = await getDb();
+  const res = await db.execute(`
+    SELECT ${CATEGORY_SQL} AS category, image
+    FROM products
+    WHERE image IS NOT NULL AND TRIM(image) != ''
+    ORDER BY name ASC, id ASC
+  `);
+  const images = {};
+  for (const r of rowsToObjects(res)) {
+    if (!images[r.category] && isSafeImageUrl(r.image)) {
+      images[r.category] = String(r.image).trim();
+    }
+  }
+  return images;
+}
+
 async function createProduct(tool) {
   const db = await getDb();
   const id = tool.id || `tool-${Date.now()}`;
@@ -350,6 +380,7 @@ module.exports = {
   getAllSortedProducts,
   countProducts,
   getFacets,
+  getCategoryImages,
   getSearchSuggestions,
   createProduct,
   deleteProduct,
