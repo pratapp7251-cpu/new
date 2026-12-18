@@ -185,6 +185,15 @@
                 <button type="button" onclick="addCustomCategory()"
                   class="px-2.5 py-1.5 rounded bg-amber-500 text-slate-950 text-xs font-bold">Add</button>
               </div>
+              <details class="mt-2 rounded-lg border border-red-900/60 bg-red-950/20 p-2.5">
+                <summary class="cursor-pointer text-[11px] font-semibold text-red-300">Delete / merge a category</summary>
+                <p class="mt-2 text-[11px] text-slate-400">Products will be moved to the destination category. No products will be deleted.</p>
+                <label class="mt-2 block text-[11px] text-slate-300">Category to remove</label>
+                <select id="deleteCategorySource" class="mt-1 w-full rounded bg-slate-900 border border-slate-700 px-2 py-2 text-xs text-white"></select>
+                <label class="mt-2 block text-[11px] text-slate-300">Move its products to</label>
+                <select id="deleteCategoryTarget" class="mt-1 w-full rounded bg-slate-900 border border-slate-700 px-2 py-2 text-xs text-white"></select>
+                <button type="button" onclick="deleteCategoryAndMoveProducts()" class="mt-2 w-full rounded bg-red-700 hover:bg-red-600 px-3 py-2 text-xs font-bold text-white">Move products & delete category</button>
+              </details>
             </div>
 
             <div>
