@@ -670,7 +670,7 @@
             : [{ size: 'Standard', sku: 'N/A', price: 0, stock: 'In Stock' }];
           const v0 = variants[0];
           const pricing0 = computeVariantPricing(p, v0);
-          const isOutOfStock = /out\\s*of\\s*stock|unavailable|\\b0\\b/i.test(String(v0.stock || ''));
+          const isOutOfStock = /out\s*of\s*stock|unavailable|\b0\b/i.test(String(v0.stock || ''));
           const detailUrl = `/product.html?id=${encodeURIComponent(p.id)}`;
           const brandName = p.brand || 'Taparia';
 
