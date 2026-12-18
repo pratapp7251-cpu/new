@@ -13,16 +13,6 @@
 </head>
 <body class="min-h-screen flex flex-col antialiased bg-[#f4f5f7] text-gray-800">
 
-  <!-- TOP B2B BAR -->
-  <div class="bg-[#1b1f24] text-white text-[11px] sm:text-xs">
-    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-9 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2 truncate">
-        <span class="font-extrabold text-red-500 tracking-tight">ToolYard<span class="font-semibold text-white">Business</span></span>
-        <span class="hidden sm:inline text-gray-300">B2B Industrial Procurement • GST Invoices &amp; Multi-Brand Tools</span>
-      </div>
-</div>
-  </div>
-
   <!-- STICKY HEADER & SEARCH -->
   <header class="sticky top-0 z-30 bg-white border-b border-gray-200 shadow-xs">
     <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
@@ -228,6 +218,7 @@
         <span>Total Amount</span>
         <span id="cartTotalDisplay" class="font-mono text-base text-red-600">₹ 0.00</span>
       </div>
+      <button type="button" onclick="goToCheckout()" class="w-full py-2 rounded-md bg-red-600 hover:bg-red-700 text-white text-xs font-bold">Proceed to Checkout</button>
       <button type="button" onclick="clearCartItems()" class="w-full py-2 rounded-md border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-100">
         Clear Cart
       </button>
@@ -794,6 +785,16 @@
       localStorage.setItem('ty_store_cart', JSON.stringify(STATE.cart));
       renderCartDrawer();
       toggleCartDrawer(true);
+    }
+
+    function cartSubtotal() {
+      return STATE.cart.reduce((sum, item) => sum + (Number(item.unitPrice ?? item.price) || 0) * Number(item.qty || 0), 0);
+    }
+
+    function goToCheckout() {
+      if (!STATE.cart.length) { alert('Your cart is empty.'); return; }
+      localStorage.setItem('ty_store_cart', JSON.stringify(STATE.cart));
+      window.location.href = '/checkout.html';
     }
 
     function renderCartDrawer() {
