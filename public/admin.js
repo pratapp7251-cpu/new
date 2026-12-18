@@ -134,6 +134,27 @@ function renderCategoryDeleteOptions() {
   }
 }
 
+async function deleteEmptyMainCategory() {
+  const source = document.getElementById('deleteCategorySource')?.value;
+  if (!source) return showToast('Choose a category.', true);
+  const count = ADMIN.tools.filter(p => (p.category_name || p.category) === source).length;
+  if (count > 0) return showToast('This category has ' + count + ' product(s). Merge it or move its products first.', true);
+  if (!confirm('Delete the empty main category "' + source + '"?')) return;
+  try {
+    const response = await fetch('/api/categories/' + encodeURIComponent(source), {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ emptyOnly: true })
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Could not delete category.');
+    await fetchProductsFromSQLite();
+    showToast('Empty category "' + source + '" deleted.');
+  } catch (err) {
+    showToast(err.message || 'Could not delete category.', true);
+  }
+}
+
 async function deleteCategoryAndMoveProducts() {
   const source = document.getElementById('deleteCategorySource')?.value;
   const target = document.getElementById('deleteCategoryTarget')?.value;
