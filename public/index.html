@@ -257,6 +257,7 @@
       categories: [],
       selectedCategory: 'ALL',
       selectedSubCategory: 'ALL',
+      selectedTypeName: 'ALL',
       cart: JSON.parse(localStorage.getItem('ty_store_cart') || '[]')
     };
 
@@ -318,6 +319,7 @@
         offset: append ? STATE.products.length : 0,
         category: STATE.selectedCategory,
         subCategory: STATE.selectedSubCategory,
+        typeName: STATE.selectedTypeName,
         brand: document.getElementById('brandFilterSelect').value,
         search: document.getElementById('storeSearchInput').value.trim(),
         sort: document.getElementById('sortSelect').value
@@ -365,6 +367,7 @@
     function selectCategory(cat) {
       STATE.selectedCategory = cat;
       STATE.selectedSubCategory = 'ALL';
+      STATE.selectedTypeName = 'ALL';
       renderCategoryStrip();
       renderSubCategoryDropdown();
       renderCatalogue();
@@ -372,12 +375,14 @@
 
     function selectSubCategory(sub) {
       STATE.selectedSubCategory = sub || 'ALL';
+      STATE.selectedTypeName = 'ALL';
       renderCatalogue();
     }
 
     function resetFilters() {
       STATE.selectedCategory = 'ALL';
       STATE.selectedSubCategory = 'ALL';
+      STATE.selectedTypeName = 'ALL';
       document.getElementById('brandFilterSelect').value = 'ALL';
       document.getElementById('storeSearchInput').value = '';
       renderCategoryStrip();
@@ -398,40 +403,58 @@
 
     function renderCategoryStrip() {
       const counts = {};
-      STATE.facets.forEach(f => {
-        counts[f.category] = (counts[f.category] || 0) + f.total;
-      });
-
-      const cats = Array.from(new Set([
-        ...Object.keys(DEFAULT_SUBCATEGORIES),
-        ...STATE.categories,
-        ...Object.keys(counts)
-      ])).filter(Boolean).sort();
-
-      const strip = document.getElementById('topCategoryStrip');
-      strip.innerHTML =
-        `<button type="button" onclick="selectCategory('ALL')"
-          class="whitespace-nowrap px-3 py-1.5 rounded-full border transition ${
-            STATE.selectedCategory === 'ALL'
-              ? 'bg-red-600 text-white border-red-600 font-bold'
-              : 'bg-gray-50 text-gray-700 border-gray-200 hover:border-red-400'
-          }">
-          All Products (${totalProductCount()})
-        </button>` +
-        cats.map(c => {
-          const active = STATE.selectedCategory === c;
-          const cnt = counts[c] || 0;
-          return `
-            <button type="button" onclick="selectCategory('${escapeAttr(c)}')"
-              class="whitespace-nowrap px-3 py-1.5 rounded-full border transition ${
-                active
-                  ? 'bg-red-600 text-white border-red-600 font-bold'
-                  : 'bg-white text-gray-700 border-gray-200 hover:border-red-400'
-              }">
-              ${escapeHtml(c)}${cnt > 0 ? ` (${cnt})` : ''}
-            </button>
-          `;
+      STATE.facets.forEach(f => { counts[f.category] = (counts[f.category] || 0) + Number(f.total || 0); });
+      const cats = Array.from(new Set([...STATE.categories, ...Object.keys(counts)])).filter(Boolean).sort((a,b)=>a.localeCompare(b));
+      const iconFor = name => {
+        const n = name.toLowerCase();
+        if (/safety|ppe|helmet|glove/.test(n)) return '🦺';
+        if (/construction|cement|building/.test(n)) return '🏗️';
+        if (/electrical|wire|appliance/.test(n)) return '🔌';
+        if (/measur/.test(n)) return '📏';
+        if (/storage|box|bag/.test(n)) return '🧰';
+        if (/cut/.test(n)) return '✂️';
+        if (/hand|plier|wrench|spanner|socket|screwdriver|allen|hammer|tool/.test(n)) return '🔧';
+        return '⚙️';
+      };
+      const menuFor = category => {
+        const rows = STATE.facets.filter(f => f.category === category);
+        const groups = new Map();
+        rows.forEach(f => {
+          const sub = f.sub_category || 'Other Products';
+          if (!groups.has(sub)) groups.set(sub, new Set());
+          if (f.type_name) groups.get(sub).add(f.type_name);
+        });
+        if (!groups.size) groups.set('Explore Products', new Set());
+        return Array.from(groups.entries()).map(([sub, types]) => {
+          const safeSub = sub === 'Other Products' ? 'ALL' : sub;
+          const typeLinks = Array.from(types).sort((a,b)=>a.localeCompare(b)).map(type =>
+            '<button type="button" class="ty-mega-link" onclick="selectMenuItem(\''+escapeAttr(category)+'\',\''+escapeAttr(safeSub)+'\',\''+escapeAttr(type)+'\')">'+escapeHtml(type)+'</button>'
+          ).join('');
+          return '<section class="ty-mega-group"><button type="button" class="ty-mega-heading" onclick="selectMenuItem(\''+escapeAttr(category)+'\',\''+escapeAttr(safeSub)+'\',\'ALL\')">'+escapeHtml(sub)+' <span>→</span></button>'+typeLinks+'</section>';
         }).join('');
+      };
+      const strip = document.getElementById('topCategoryStrip');
+      strip.className = 'ty-category-nav max-w-[1440px] mx-auto px-4 sm:px-6';
+      strip.innerHTML =
+        '<button type="button" class="ty-nav-all '+(STATE.selectedCategory==='ALL'?'is-active':'')+'" onclick="selectCategory(\'ALL\')"><span class="ty-nav-icon">▦</span><span>All Products</span></button>' +
+        cats.map(c => {
+          const count = counts[c] || 0;
+          return '<div class="ty-nav-item '+(STATE.selectedCategory===c?'is-active':'')+'">'+
+            '<button type="button" class="ty-nav-trigger" aria-haspopup="true" onclick="this.parentElement.classList.toggle(\'menu-open\')"><span class="ty-nav-icon">'+iconFor(c)+'</span><span>'+escapeHtml(c)+'</span><span class="ty-nav-chevron">⌄</span></button>'+
+            '<div class="ty-mega-menu"><div class="ty-mega-top"><div><small>EXPLORE CATEGORY</small><strong>'+escapeHtml(c)+'</strong></div><span>'+count.toLocaleString('en-IN')+' products</span></div>'+
+            '<div class="ty-mega-grid">'+menuFor(c)+'</div>'+
+            '<button type="button" class="ty-mega-viewall" onclick="selectCategory(\''+escapeAttr(c)+'\')">View all '+escapeHtml(c)+' products →</button></div></div>';
+        }).join('');
+    }
+
+    function selectMenuItem(category, subCategory, typeName) {
+      STATE.selectedCategory = category;
+      STATE.selectedSubCategory = subCategory || 'ALL';
+      STATE.selectedTypeName = typeName || 'ALL';
+      renderCategoryStrip();
+      renderSubCategoryDropdown();
+      renderCatalogue();
+      document.getElementById('allProductsSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     function renderCategoryDiscovery() {
