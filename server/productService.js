@@ -47,6 +47,7 @@ const MIN_PRICE_SQL = `COALESCE((
 
 const ORDER_BY = {
   default: 'category_name ASC, name ASC, created_at DESC, id ASC',
+  recent: 'created_at DESC, id DESC',
   'name-asc': 'name COLLATE NOCASE ASC, id ASC',
   'price-asc': `${MIN_PRICE_SQL} ASC, name COLLATE NOCASE ASC, id ASC`,
   'price-desc': `${MIN_PRICE_SQL} DESC, name COLLATE NOCASE ASC, id ASC`,
