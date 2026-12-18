@@ -51,6 +51,7 @@ const ADMIN = {
 document.addEventListener('DOMContentLoaded', () => {
   renderFinishOptions();
   populateCategoryDropdowns();
+  renderCategoryDeleteOptions();
   renderSubCategoryDatalist();
   renderBrandDatalist();
   resetUploadForm();
@@ -115,6 +116,44 @@ function populateCategoryDropdowns(selected = '') {
     ADMIN.categories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
 
   renderSubCategoryDatalist();
+}
+
+function renderCategoryDeleteOptions() {
+  const source = document.getElementById('deleteCategorySource');
+  const target = document.getElementById('deleteCategoryTarget');
+  if (!source || !target) return;
+  const currentSource = source.value;
+  const currentTarget = target.value;
+  const options = ADMIN.categories.map(c => '<option value="'+escapeAttr(c)+'">'+escapeHtml(c)+'</option>').join('');
+  source.innerHTML = options;
+  target.innerHTML = options;
+  if (ADMIN.categories.includes(currentSource)) source.value = currentSource;
+  if (ADMIN.categories.includes(currentTarget)) target.value = currentTarget;
+  if (source.value === target.value && ADMIN.categories.length > 1) {
+    target.selectedIndex = source.selectedIndex === 0 ? 1 : 0;
+  }
+}
+
+async function deleteCategoryAndMoveProducts() {
+  const source = document.getElementById('deleteCategorySource')?.value;
+  const target = document.getElementById('deleteCategoryTarget')?.value;
+  if (!source || !target) return showToast('Choose both categories.', true);
+  if (source === target) return showToast('Choose a different destination category.', true);
+  const count = ADMIN.tools.filter(p => (p.category_name || p.category) === source).length;
+  if (!confirm('Move '+count+' product(s) from "'+source+'" to "'+target+'" and delete the category "'+source+'"? No products will be deleted.')) return;
+  try {
+    const response = await fetch('/api/categories/'+encodeURIComponent(source), {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ moveTo: target })
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Could not delete category.');
+    await fetchProductsFromSQLite();
+    showToast('Category deleted. Products moved to "'+target+'".');
+  } catch (err) {
+    showToast(err.message || 'Could not delete category.', true);
+  }
 }
 
 function renderSubCategoryDatalist() {
