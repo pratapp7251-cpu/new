@@ -588,17 +588,20 @@
       const isFiltering =
         STATE.selectedCategory !== 'ALL' ||
         STATE.selectedSubCategory !== 'ALL' ||
+        STATE.selectedTypeName !== 'ALL' ||
         selectedBrand !== 'ALL' ||
         search.length > 0;
 
       if (hero) hero.classList.toggle('hidden', isFiltering);
       if (resetBtn) resetBtn.classList.toggle('hidden', !isFiltering);
 
-      heading.textContent = STATE.selectedCategory === 'ALL'
-        ? 'All Products'
-        : (STATE.selectedSubCategory !== 'ALL'
-            ? `${STATE.selectedCategory} › ${STATE.selectedSubCategory}`
-            : STATE.selectedCategory);
+      heading.textContent = STATE.selectedTypeName !== 'ALL'
+        ? `${STATE.selectedCategory} › ${STATE.selectedSubCategory} › ${STATE.selectedTypeName}`
+        : (STATE.selectedCategory === 'ALL'
+            ? 'All Products'
+            : (STATE.selectedSubCategory !== 'ALL'
+                ? `${STATE.selectedCategory} › ${STATE.selectedSubCategory}`
+                : STATE.selectedCategory));
     }
 
     // Draws all loaded products, or only adds the new batch
