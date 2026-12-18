@@ -46,6 +46,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!r.ok) throw new Error('Session expired');
     ADMIN.isUnlocked = true; sessionStorage.setItem('toolyard_admin_unlocked', 'true'); updateAdminLockUI(); fetchProductsFromSQLite();
     if (typeof loadAdminEnquiries === 'function') loadAdminEnquiries();
+    if (typeof loadAdminOrders === 'function') loadAdminOrders();
   }).catch(() => { ADMIN.isUnlocked = false; sessionStorage.removeItem('toolyard_admin_unlocked'); updateAdminLockUI(); });
 });
 
@@ -1123,4 +1124,19 @@ function showToast(msg, isError = false) {
   el.innerHTML = `<span class="w-2 h-2 rounded-full ${isError ? 'bg-red-500' : 'bg-amber-500'}"></span><span>${escapeHtml(msg)}</span>`;
   container.appendChild(el);
   setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 220); }, 2500);
+}
+async function loadAdminOrders() {
+  const box=document.getElementById('adminOrdersList'); if(!box)return;
+  try {
+    const response=await fetch('/api/admin/orders',{credentials:'same-origin'});
+    if(!response.ok)throw new Error('Could not load orders. Unlock admin again if your session expired.');
+    const data=await response.json(); const orders=data.orders||[];
+    if(!orders.length){box.innerHTML='<p class="py-8 text-center text-sm text-slate-400">No customer orders yet.</p>';return;}
+    const statuses=['New','Confirmed','Processing','Shipped','Out for Delivery','Delivered','Cancelled'];
+    box.innerHTML=orders.map(o=>'<article class="rounded-xl border border-slate-800 bg-slate-950 p-4"><div class="flex flex-wrap justify-between gap-3"><div><b class="text-white">'+escapeHtml(o.id)+'</b><p class="text-xs text-slate-400 mt-1">'+escapeHtml(o.created_at||'')+'</p></div><strong class="text-amber-400">'+formatINR(Number(o.total)||0)+'</strong></div><div class="grid sm:grid-cols-2 gap-2 mt-3 text-sm text-slate-300"><div><b>'+escapeHtml(o.customer_name)+'</b><br>'+escapeHtml(o.phone)+'<br>'+escapeHtml(o.email||'')+'</div><div>'+escapeHtml(o.address)+', '+escapeHtml(o.city)+' - '+escapeHtml(o.pincode)+'<br>Payment: '+escapeHtml(o.payment_method)+'</div></div><div class="mt-3 text-xs text-slate-400">'+(o.items||[]).map(i=>escapeHtml(i.name)+' × '+Number(i.qty||0)).join(' • ')+'</div><div class="mt-3 flex flex-wrap items-center gap-2"><label class="text-xs text-slate-400">Order status</label><select onchange="updateAdminOrderStatus(\''+escapeAttr(o.id)+'\',this.value)" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white">'+statuses.map(s=>'<option '+(s===o.status?'selected':'')+'>'+s+'</option>').join('')+'</select></div></article>').join('');
+  } catch(e){box.innerHTML='<p class="text-sm text-red-400">'+escapeHtml(e.message)+'</p>';}
+}
+async function updateAdminOrderStatus(id,status){
+  try{const r=await fetch('/api/admin/orders/'+encodeURIComponent(id),{method:'PATCH',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({status})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Could not update status.');showToast('Order status updated.');}
+  catch(e){showToast(e.message,true);loadAdminOrders();}
 }
