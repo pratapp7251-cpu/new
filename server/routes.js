@@ -6,6 +6,7 @@ const {
   getAllSortedProducts,
   countProducts,
   getFacets,
+  getSearchSuggestions,
   createProduct,
   deleteProduct,
   getSortedCategories,
@@ -256,6 +257,16 @@ router.delete('/categories/:name', async (req, res) => {
     res.json({ success: true, movedTo: target });
   } catch (err) {
     res.status(400).json({ error: err.message });
+  }
+});
+
+router.get('/search-suggestions', async (req, res) => {
+  try {
+    const suggestions = await getSearchSuggestions(req.query.q, 4);
+    res.set('Cache-Control', 'no-store');
+    res.json({ suggestions });
+  } catch (err) {
+    res.status(500).json({ error: err.message, suggestions: [] });
   }
 });
 
