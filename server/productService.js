@@ -143,6 +143,23 @@ async function getAllSortedProducts({ sort, limit, offset = 0, ...filters } = {}
   });
 }
 
+async function getSearchSuggestions(query, limit = 4) {
+  const term = String(query || '').trim().toLowerCase();
+  if (term.length < 2) return [];
+  const db = await getDb();
+  const like = '%'+term+'%';
+  const res = await db.execute({
+    sql: `SELECT id, name, category_name, sub_category, type_name, brand
+      FROM products
+      WHERE LOWER(COALESCE(name,'') || ' ' || COALESCE(category_name,'') || ' ' ||
+        COALESCE(sub_category,'') || ' ' || COALESCE(type_name,'') || ' ' || COALESCE(brand,'')) LIKE ?
+      ORDER BY CASE WHEN LOWER(name) LIKE ? THEN 0 ELSE 1 END, name COLLATE NOCASE
+      LIMIT ?`,
+    args: [like, term+'%', Math.min(Math.max(Number(limit)||4,1),4)]
+  });
+  return rowsToObjects(res);
+}
+
 async function countProducts(filters = {}) {
   const db = await getDb();
   const { where, args } = buildFilter(filters);
@@ -316,6 +333,7 @@ module.exports = {
   getAllSortedProducts,
   countProducts,
   getFacets,
+  getSearchSuggestions,
   createProduct,
   deleteProduct,
   getSortedCategories,
