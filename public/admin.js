@@ -1040,6 +1040,12 @@ function renderAdminInventory() {
 
   if (filtered.length === 0) {
     tbody.innerHTML = `<tr><td colspan="4" class="py-10 text-center text-slate-400">No matching products found. Try another search or category.</td></tr>`;
+    const summary = document.getElementById('adminProductPageSummary');
+    if (summary) summary.textContent = 'Showing 0 of ' + ADMIN.productTotal + ' products';
+    const prev = document.getElementById('adminProductPrev');
+    const next = document.getElementById('adminProductNext');
+    if (prev) prev.disabled = true;
+    if (next) next.disabled = true;
     return;
   }
 
