@@ -15,6 +15,11 @@ app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, '..', 'public', 'index.html'));
 });
 
+// Dedicated admin entry URL; the customer storefront remains the only homepage.
+app.get('/admin', (req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'public', 'admin.html'));
+});
+
 function getLanIps() {
   const nets = os.networkInterfaces();
   const ips = [];
