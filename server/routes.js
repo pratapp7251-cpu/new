@@ -435,6 +435,63 @@ router.post('/admin/logout', (req, res) => {
   res.json({ success: true });
 });
 
+
+const customerSessions = new Map();
+function customerFromRequest(req) {
+  const token = cookies(req).ty_customer_session;
+  const session = token && customerSessions.get(token);
+  if (!session || session.expires < Date.now()) return null;
+  return session.customerId;
+}
+function setCustomerCookie(res, token, maxAge=604800) {
+  res.setHeader('Set-Cookie', 'ty_customer_session='+token+'; HttpOnly; SameSite=Lax; Path=/; Max-Age='+maxAge+(process.env.NODE_ENV==='production'?'; Secure':''));
+}
+function rowObject(result) {
+  const cols=result.columns||[];
+  return (result.rows||[]).map(row=>Array.isArray(row)?Object.fromEntries(cols.map((col,i)=>[col,row[i]])):row);
+}
+router.post('/customer/register', async (req,res) => {
+  try {
+    const name=String(req.body?.name||'').trim(), phone=String(req.body?.phone||'').replace(/\D/g,''), email=String(req.body?.email||'').trim().toLowerCase(), password=String(req.body?.password||'');
+    if(!name || !/^[6-9]\d{9}$/.test(phone) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length<8) return res.status(400).json({error:'Enter your name, valid 10-digit Indian mobile, email and password (at least 8 characters).'});
+    const db=await getDb(); const salt=crypto.randomBytes(16).toString('hex'); const hash=crypto.scryptSync(password,salt,64).toString('hex'); const id='C-'+crypto.randomBytes(12).toString('hex');
+    await db.execute({sql:'INSERT INTO customers (id,name,phone,email,password_hash) VALUES (?,?,?,?,?)',args:[id,name,phone,email,salt+':'+hash]});
+    const token=crypto.randomBytes(32).toString('hex'); customerSessions.set(token,{customerId:id,expires:Date.now()+7*86400000}); setCustomerCookie(res,token);
+    res.status(201).json({success:true,customer:{name,phone,email}});
+  } catch(e) { res.status(409).json({error:'This mobile number or email is already registered.'}); }
+});
+router.post('/customer/login', async (req,res) => {
+  try {
+    const identifier=String(req.body?.identifier||'').trim().toLowerCase(), password=String(req.body?.password||'');
+    const db=await getDb(); const result=await db.execute({sql:'SELECT id,name,phone,email,password_hash FROM customers WHERE lower(email)=? OR phone=? LIMIT 1',args:[identifier,identifier.replace(/\D/g,'')]});
+    const customer=rowObject(result)[0]; if(!customer) return res.status(401).json({error:'Invalid login details.'});
+    const [salt,stored]=String(customer.password_hash).split(':'); const actual=crypto.scryptSync(password,salt,64).toString('hex');
+    if(!stored || !crypto.timingSafeEqual(Buffer.from(stored,'hex'),Buffer.from(actual,'hex'))) return res.status(401).json({error:'Invalid login details.'});
+    const token=crypto.randomBytes(32).toString('hex'); customerSessions.set(token,{customerId:customer.id,expires:Date.now()+7*86400000}); setCustomerCookie(res,token);
+    res.json({success:true,customer:{name:customer.name,phone:customer.phone,email:customer.email}});
+  } catch(e) { res.status(500).json({error:'Unable to sign in.'}); }
+});
+router.get('/customer/me', async (req,res) => {
+  const id=customerFromRequest(req); if(!id) return res.status(401).json({error:'Please sign in.'});
+  const db=await getDb(); const result=await db.execute({sql:'SELECT name,phone,email FROM customers WHERE id=?',args:[id]}); const customer=rowObject(result)[0];
+  if(!customer) return res.status(401).json({error:'Please sign in.'}); res.json({customer});
+});
+router.post('/customer/logout',(req,res)=>{const token=cookies(req).ty_customer_session;if(token)customerSessions.delete(token);setCustomerCookie(res,'',0);res.json({success:true});});
+router.get('/customer/orders',async(req,res)=>{
+  const id=customerFromRequest(req);if(!id)return res.status(401).json({error:'Please sign in.'});
+  const db=await getDb();const result=await db.execute({sql:'SELECT id,items_json,subtotal,shipping,total,payment_method,status,created_at FROM orders WHERE customer_id=? ORDER BY created_at DESC',args:[id]});
+  res.json({orders:rowObject(result).map(o=>({...o,items:JSON.parse(o.items_json||'[]')}))});
+});
+router.get('/admin/orders',requireAdmin,async(req,res)=>{
+  try{const db=await getDb();const result=await db.execute('SELECT * FROM orders ORDER BY created_at DESC');res.json({orders:rowObject(result).map(o=>({...o,items:JSON.parse(o.items_json||'[]')}))});}
+  catch(e){res.status(500).json({error:e.message});}
+});
+router.patch('/admin/orders/:id',requireAdmin,async(req,res)=>{
+  const status=String(req.body?.status||'');
+  if(!['New','Confirmed','Processing','Shipped','Out for Delivery','Delivered','Cancelled'].includes(status))return res.status(400).json({error:'Invalid order status.'});
+  const db=await getDb();await db.execute({sql:'UPDATE orders SET status=? WHERE id=?',args:[status,req.params.id]});res.json({success:true});
+});
+
 router.post('/orders', async (req, res) => {
   try {
     const b = req.body || {};
@@ -461,8 +518,8 @@ router.post('/orders', async (req, res) => {
     const id = 'TY-' + Date.now().toString(36).toUpperCase() + '-' + crypto.randomBytes(3).toString('hex').toUpperCase();
     const db = await getDb();
     await db.execute({
-      sql: 'INSERT INTO orders (id,customer_name,phone,email,address,city,pincode,items_json,subtotal,shipping,total,payment_method,status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',
-      args: [id, customerName, phone, email, address, city, pincode, JSON.stringify(items), subtotal, shipping, total, 'COD', 'New']
+      sql: 'INSERT INTO orders (id,customer_name,phone,email,address,city,pincode,items_json,subtotal,shipping,total,payment_method,status,customer_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+      args: [id, customerName, phone, email, address, city, pincode, JSON.stringify(items), subtotal, shipping, total, 'COD', 'New', customerFromRequest(req) || '']
     });
     res.status(201).json({ success: true, orderId: id, subtotal, shipping, total, paymentMethod: 'COD' });
   } catch (err) {
