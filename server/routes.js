@@ -10,7 +10,8 @@ const {
   createProduct,
   deleteProduct,
   getSortedCategories,
-  moveProductsAndDeleteCategory
+  moveProductsAndDeleteCategory,
+  deleteEmptyCategory
 } = require('./productService');
 const { getDb } = require('./db');
 const { saveImageLocallyByProductName } = require('./imageHelper');
@@ -252,6 +253,10 @@ router.get('/categories', async (req, res) => {
 router.delete('/categories/:name', async (req, res) => {
   try {
     const source = decodeURIComponent(req.params.name);
+    if (req.body?.emptyOnly === true) {
+      await deleteEmptyCategory(source);
+      return res.json({ success: true, deleted: source });
+    }
     const target = String(req.body?.moveTo || '').trim();
     await moveProductsAndDeleteCategory(source, target);
     res.json({ success: true, movedTo: target });
