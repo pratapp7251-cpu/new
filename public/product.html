@@ -115,6 +115,7 @@
       const container = document.getElementById('relatedContainer');
       try {
         const res = await fetch(`/api/products/${encodeURIComponent(id)}/related`, { cache: 'no-store' });
+        if (!res.ok) throw new Error('Could not load similar products');
         const data = await res.json();
         const products = Array.isArray(data.products) ? data.products : [];
         if (!products.length) {
@@ -126,30 +127,46 @@
           const variants = r.variants && r.variants.length
             ? r.variants
             : [{ size: 'Standard', sku: '', price: 0, stock: 'In Stock' }];
-          const rates = variants
-            .map(v => computeVariantPricing(r, v).shownRate)
-            .filter(rate => Number(rate) > 0);
+          const rates = variants.map(v => computeVariantPricing(r, v).shownRate).filter(rate => Number(rate) > 0);
           const lowestRate = rates.length ? Math.min(...rates) : 0;
+          const pricing = computeVariantPricing(r, variants[0]);
           const imageHtml = hasValue(r.image)
-            ? `<img src="${escapeAttr(r.image)}" alt="${escapeHtml(r.name)}" class="w-full h-36 object-contain bg-white" />`
-            : `<div class="w-full h-36 flex items-center justify-center text-xs text-gray-400">No Image Available</div>`;
+            ? `<img loading="lazy" src="${escapeAttr(r.image)}" alt="${escapeHtml(r.name)}" class="ty-rec-image" />`
+            : `<div class="ty-rec-image ty-rec-placeholder">Product image</div>`;
+          const hasDiscount = pricing.discPct > 0 && pricing.shownMrp > pricing.shownRate;
 
           return `
-            <a href="/product.html?id=${encodeURIComponent(r.id)}" class="block shrink-0 w-48 sm:w-52 border border-gray-200 rounded-lg overflow-hidden bg-white hover:border-red-300 transition">
-              ${imageHtml}
-              <div class="p-3 space-y-1">
-                <div class="text-sm font-semibold text-gray-900 line-clamp-2">${escapeHtml(r.name)}</div>
-                ${lowestRate > 0 ? `<div class="text-xs text-gray-600">from ${formatINR(lowestRate)}</div>` : ''}
+            <article class="ty-rec-card">
+              <a href="/product.html?id=${encodeURIComponent(r.id)}" class="ty-rec-image-link">
+                ${imageHtml}
+                <span class="ty-rec-brand">${escapeHtml(r.brand || 'Taparia')}</span>
+                ${hasDiscount ? `<span class="ty-rec-discount">${pricing.discPct}% OFF</span>` : ''}
+              </a>
+              <div class="ty-rec-body">
+                <div class="ty-rec-category">${escapeHtml([r.category_name, r.sub_category].filter(Boolean).join(' · '))}</div>
+                <a href="/product.html?id=${encodeURIComponent(r.id)}" class="ty-rec-name">${escapeHtml(r.name)}</a>
+                <div class="ty-rec-price">
+                  ${lowestRate > 0 ? `<strong>${formatINR(lowestRate)}</strong>` : '<strong>Request price</strong>'}
+                  <span>Incl. GST</span>
+                </div>
+                <a href="/product.html?id=${encodeURIComponent(r.id)}" class="ty-rec-action">View product <span aria-hidden="true">→</span></a>
               </div>
-            </a>
+            </article>
           `;
         }).join('');
 
         container.innerHTML = `
-          <div class="bg-white border border-gray-200 rounded-lg p-5 sm:p-6">
-            <h2 class="text-sm font-bold text-gray-900 uppercase mb-3">Related products</h2>
-            <div class="flex gap-3 overflow-x-auto pb-2">${cards}</div>
-          </div>
+          <section class="ty-recommendations" aria-label="Similar products">
+            <div class="ty-rec-heading">
+              <div>
+                <p class="ty-rec-eyebrow">KEEP EXPLORING</p>
+                <h2>Similar products</h2>
+                <p>Related tools selected from the same product category.</p>
+              </div>
+              <a href="/index.html" class="ty-rec-see-all">Browse all products →</a>
+            </div>
+            <div class="ty-rec-grid">${cards}</div>
+          </section>
         `;
       } catch (_) {
         container.innerHTML = '';
