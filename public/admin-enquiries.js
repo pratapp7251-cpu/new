@@ -2,7 +2,7 @@ let ADMIN_ENQUIRIES = [];
 
 async function loadAdminEnquiries() {
   const list = document.getElementById('adminEnquiriesList');
-  if (!list || !window.ADMIN || !ADMIN.isUnlocked) return;
+  if (!list || !ADMIN.isUnlocked) return;
   list.innerHTML = '<p class="py-8 text-center text-sm text-slate-400">Loading enquiries…</p>';
   try {
     const response = await fetch('/api/admin/enquiries', { credentials: 'same-origin' });
