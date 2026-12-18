@@ -26,7 +26,11 @@ const ADMIN = {
   currentImageData: '',
   categories: [],
   customSpecColumns: [],
-  tools: []
+  tools: [],
+  productPage: 0,
+  productPageSize: 12,
+  productTotal: 0,
+  productSearchTimer: null
 };
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -843,29 +847,54 @@ function bulkGenerateSizeRows() {
 }
 
 // --- SQLITE API OPERATIONS ---
-async function fetchProductsFromSQLite() {
+async function fetchProductsFromSQLite(options = {}) {
   try {
+    if (Number.isInteger(options.page)) ADMIN.productPage = Math.max(0, options.page);
+    const search = (document.getElementById('adminSearchInput')?.value || '').trim();
+    const category = document.getElementById('adminCatFilter')?.value || 'ALL';
+    const params = new URLSearchParams({
+      limit: String(ADMIN.productPageSize),
+      offset: String(ADMIN.productPage * ADMIN.productPageSize),
+      sort: 'recent'
+    });
+    if (search) params.set('search', search);
+    if (category !== 'ALL') params.set('category', category);
+
     const [prodRes, catRes] = await Promise.all([
-      fetch('/api/products'),
+      fetch('/api/products?' + params.toString()),
       fetch('/api/categories')
     ]);
+    if (!prodRes.ok || !catRes.ok) throw new Error('Unable to load catalogue');
     const prodData = await prodRes.json();
     const catData = await catRes.json();
 
     ADMIN.tools = Array.isArray(prodData.products) ? prodData.products : [];
-    (catData.categories || []).forEach(c => {
-      if (!ADMIN.categories.includes(c)) ADMIN.categories.push(c);
+    ADMIN.productTotal = Number(prodData.total) || 0;
+    (catData.categories || []).forEach(categoryName => {
+      if (!ADMIN.categories.includes(categoryName)) ADMIN.categories.push(categoryName);
     });
     ADMIN.categories.sort();
 
-    document.getElementById('storeCountBadge').textContent = ADMIN.tools.length;
+    document.getElementById('storeCountBadge').textContent = ADMIN.productTotal;
     populateCategoryDropdowns();
     renderCategoryDeleteOptions();
     renderBrandDatalist();
     renderAdminInventory();
   } catch (err) {
-    showToast('Could not fetch from SQLite server', true);
+    showToast('Could not fetch products from SQLite server', true);
   }
+}
+
+function scheduleAdminProductSearch() {
+  clearTimeout(ADMIN.productSearchTimer);
+  ADMIN.productPage = 0;
+  ADMIN.productSearchTimer = setTimeout(() => fetchProductsFromSQLite({ page: 0 }), 300);
+}
+
+function changeAdminProductPage(direction) {
+  const lastPage = Math.max(0, Math.ceil(ADMIN.productTotal / ADMIN.productPageSize) - 1);
+  const nextPage = Math.min(lastPage, Math.max(0, ADMIN.productPage + direction));
+  if (nextPage !== ADMIN.productPage) fetchProductsFromSQLite({ page: nextPage });
 }
 
 function editToolEntry(toolId) {
@@ -1006,20 +1035,10 @@ async function importFromWebsiteUrl() {
 
 function renderAdminInventory() {
   const tbody = document.getElementById('adminInventoryBody');
-  const search = (document.getElementById('adminSearchInput').value || '').trim().toLowerCase();
-  const catFilter = document.getElementById('adminCatFilter').value;
-
-  const filtered = ADMIN.tools.filter(t => {
-    if (catFilter !== 'ALL' && t.category_name !== catFilter) return false;
-    if (search) {
-      const blob = `${t.name} ${t.brand || ''} ${t.category_name} ${t.sub_category || ''} ${t.series || ''} ${(t.variants || []).map(v => `${v.size} ${v.opening || ''} ${v.finish || ''} ${v.packaging || ''} ${v.sku} ${JSON.stringify(v.custom_specs || '')}`).join(' ')}`.toLowerCase();
-      if (!blob.includes(search)) return false;
-    }
-    return true;
-  });
+  const filtered = ADMIN.tools;
 
   if (filtered.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="4" class="py-10 text-center text-slate-400">No tools saved in SQLite yet. Upload your first tool on the left!</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="4" class="py-10 text-center text-slate-400">No matching products found. Try another search or category.</td></tr>`;
     return;
   }
 
@@ -1070,6 +1089,14 @@ function renderAdminInventory() {
       </tr>
     `;
   }).join('');
+  const start = ADMIN.productTotal ? ADMIN.productPage * ADMIN.productPageSize + 1 : 0;
+  const end = Math.min((ADMIN.productPage + 1) * ADMIN.productPageSize, ADMIN.productTotal);
+  const summary = document.getElementById('adminProductPageSummary');
+  if (summary) summary.textContent = `Showing ${start}–${end} of ${ADMIN.productTotal} products`;
+  const prev = document.getElementById('adminProductPrev');
+  const next = document.getElementById('adminProductNext');
+  if (prev) prev.disabled = ADMIN.productPage === 0;
+  if (next) next.disabled = end >= ADMIN.productTotal;
 }
 
 function escapeHtml(str) {
