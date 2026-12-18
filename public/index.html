@@ -41,14 +41,16 @@
         </div>
       </a>
 
-      <div class="flex-1 max-w-2xl flex items-center">
-        <input id="storeSearchInput" type="text" oninput="onSearchInput()"
+      <div class="relative flex-1 max-w-2xl flex items-center">
+        <input id="storeSearchInput" type="text" autocomplete="off" oninput="onSearchInput()"
+          onkeydown="handleSearchSuggestionKey(event)" onfocus="onSearchInput()"
           placeholder="Search Product, Category, Brand, Size, SKU..."
           class="w-full h-10 px-3.5 text-xs sm:text-sm bg-white border border-gray-300 rounded-l-md focus:outline-none focus:border-red-600" />
-        <button type="button" onclick="renderCatalogue()"
+        <button type="button" onclick="renderCatalogue(); hideSearchSuggestions()"
           class="h-10 px-5 bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-bold rounded-r-md transition">
           Search
         </button>
+        <div id="searchSuggestions" class="hidden absolute left-0 right-0 top-full z-[90] mt-1 overflow-hidden rounded-md border border-gray-200 bg-white shadow-xl"></div>
       </div>
 
       <div class="flex items-center gap-3 shrink-0">
@@ -572,9 +574,56 @@
 
     // Wait until typing pauses before asking the server
     let searchTimer = null;
+    let suggestionTimer = null;
+    let suggestionController = null;
+    let suggestionItems = [];
+
+    function hideSearchSuggestions() {
+      document.getElementById('searchSuggestions')?.classList.add('hidden');
+    }
+
+    function chooseSearchSuggestion(item) {
+      const input = document.getElementById('storeSearchInput');
+      input.value = item.name;
+      hideSearchSuggestions();
+      renderCatalogue();
+    }
+
+    function handleSearchSuggestionKey(event) {
+      if (event.key === 'Escape') hideSearchSuggestions();
+      if (event.key === 'Enter') {
+        hideSearchSuggestions();
+        renderCatalogue();
+      }
+    }
+
+    async function loadSearchSuggestions(query) {
+      if (suggestionController) suggestionController.abort();
+      suggestionController = new AbortController();
+      try {
+        const response = await fetch('/api/search-suggestions?q='+encodeURIComponent(query), { signal: suggestionController.signal });
+        const data = await response.json();
+        if (document.getElementById('storeSearchInput').value.trim() !== query) return;
+        suggestionItems = Array.isArray(data.suggestions) ? data.suggestions.slice(0,4) : [];
+        const box = document.getElementById('searchSuggestions');
+        if (!box) return;
+        if (!suggestionItems.length) { hideSearchSuggestions(); return; }
+        box.innerHTML = suggestionItems.map((item, index) =>
+          '<button type="button" class="flex w-full items-center gap-3 border-b border-gray-100 px-3 py-2.5 text-left hover:bg-gray-50" onclick="chooseSearchSuggestion(suggestionItems['+index+'])">'+
+          '<span class="text-gray-400">⌕</span><span class="min-w-0 flex-1"><span class="block truncate text-xs font-semibold text-gray-800">'+escapeHtml(item.name)+'</span>'+
+          '<span class="block truncate text-[10px] text-gray-500">'+escapeHtml([item.category_name,item.sub_category,item.type_name].filter(Boolean).join(' › '))+'</span></span></button>'
+        ).join('');
+        box.classList.remove('hidden');
+      } catch (err) { if (err.name !== 'AbortError') console.warn('Search suggestions unavailable', err); }
+    }
+
     function onSearchInput() {
       clearTimeout(searchTimer);
-      searchTimer = setTimeout(renderCatalogue, 350);
+      clearTimeout(suggestionTimer);
+      const query = document.getElementById('storeSearchInput').value.trim();
+      if (query.length < 2) hideSearchSuggestions();
+      else suggestionTimer = setTimeout(() => loadSearchSuggestions(query), 180);
+      searchTimer = setTimeout(renderCatalogue, 450);
     }
 
     function updateHeader() {
