@@ -151,6 +151,22 @@ async function initSchema(adapter) {
         custom_specs TEXT DEFAULT '{}',
         FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
       )`,
+      `CREATE TABLE IF NOT EXISTS orders (
+        id TEXT PRIMARY KEY,
+        customer_name TEXT NOT NULL,
+        phone TEXT NOT NULL,
+        email TEXT DEFAULT '',
+        address TEXT NOT NULL,
+        city TEXT NOT NULL,
+        pincode TEXT NOT NULL,
+        items_json TEXT NOT NULL,
+        subtotal REAL NOT NULL,
+        shipping REAL NOT NULL,
+        total REAL NOT NULL,
+        payment_method TEXT NOT NULL DEFAULT 'COD',
+        status TEXT DEFAULT 'New',
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP
+      )`,
       `CREATE TABLE IF NOT EXISTS enquiries (
         id TEXT PRIMARY KEY,
         enquiry_type TEXT NOT NULL,
