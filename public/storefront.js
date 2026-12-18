@@ -107,7 +107,7 @@ function renderProducts() {
     grid.innerHTML = `
       <div class="col-span-full surface-card border rounded-2xl p-10 text-center space-y-2">
         <div class="text-sm font-bold">No tools uploaded yet</div>
-        <p class="text-xs text-slate-400">Go to the Admin Panel (<a href="/admin.html" class="text-amber-500 underline">admin.html</a>) to upload tools and images.</p>
+        <p class="text-xs text-slate-400">Please check back soon or contact our team for product availability.</p>
       </div>
     `;
     return;
