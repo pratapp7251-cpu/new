@@ -435,6 +435,42 @@ router.post('/admin/logout', (req, res) => {
   res.json({ success: true });
 });
 
+router.post('/orders', async (req, res) => {
+  try {
+    const b = req.body || {};
+    const clean = value => String(value ?? '').trim();
+    const customerName = clean(b.customerName);
+    const phone = clean(b.phone);
+    const email = clean(b.email);
+    const address = clean(b.address);
+    const city = clean(b.city);
+    const pincode = clean(b.pincode);
+    if (!customerName || !phone || !address || !city || !/^\\d{6}$/.test(pincode)) {
+      return res.status(400).json({ error: 'Please enter your name, phone, full address, city and valid 6-digit PIN code.' });
+    }
+    if (!Array.isArray(b.items) || !b.items.length || b.items.length > 100) return res.status(400).json({ error: 'Your cart is empty or invalid.' });
+    const items = b.items.map(item => ({
+      name: clean(item.name).slice(0, 200), brand: clean(item.brand).slice(0, 100),
+      size: clean(item.size).slice(0, 100), sku: clean(item.sku).slice(0, 100),
+      unitPrice: Math.max(0, Number(item.unitPrice) || 0), qty: Math.max(1, Math.min(999, parseInt(item.qty, 10) || 1))
+    }));
+    if (items.some(item => !item.name || item.unitPrice <= 0)) return res.status(400).json({ error: 'One or more cart items are invalid.' });
+    const subtotal = Number(items.reduce((sum, item) => sum + item.unitPrice * item.qty, 0).toFixed(2));
+    const shipping = subtotal < 500 ? 50 : 0;
+    const total = Number((subtotal + shipping).toFixed(2));
+    const id = 'TY-' + Date.now().toString(36).toUpperCase() + '-' + crypto.randomBytes(3).toString('hex').toUpperCase();
+    const db = await getDb();
+    await db.execute({
+      sql: 'INSERT INTO orders (id,customer_name,phone,email,address,city,pincode,items_json,subtotal,shipping,total,payment_method,status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',
+      args: [id, customerName, phone, email, address, city, pincode, JSON.stringify(items), subtotal, shipping, total, 'COD', 'New']
+    });
+    res.status(201).json({ success: true, orderId: id, subtotal, shipping, total, paymentMethod: 'COD' });
+  } catch (err) {
+    console.error('Order creation failed:', err);
+    res.status(500).json({ error: 'Unable to place your order right now. Please try again.' });
+  }
+});
+
 router.post('/enquiries', async (req, res) => {
   try {
     const b = req.body || {};
