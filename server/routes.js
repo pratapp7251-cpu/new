@@ -502,7 +502,7 @@ router.post('/orders', async (req, res) => {
     const address = clean(b.address);
     const city = clean(b.city);
     const pincode = clean(b.pincode);
-    if (!customerName || !phone || !address || !city || !/^\\d{6}$/.test(pincode)) {
+    if (!customerName || !phone || !address || !city || !/^[0-9]{6}$/.test(pincode)) {
       return res.status(400).json({ error: 'Please enter your name, phone, full address, city and valid 6-digit PIN code.' });
     }
     if (!Array.isArray(b.items) || !b.items.length || b.items.length > 100) return res.status(400).json({ error: 'Your cart is empty or invalid.' });
