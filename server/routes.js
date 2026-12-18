@@ -249,8 +249,8 @@ router.get('/categories', async (req, res) => {
 
 router.get('/products', async (req, res) => {
   try {
-    const { id, category, subCategory, brand, search, sort } = req.query;
-    const filters = { id, category, subCategory, brand, search };
+    const { id, category, subCategory, typeName, brand, search, sort } = req.query;
+    const filters = { id, category, subCategory, typeName, brand, search };
 
     // no limit: return everything, as before
     if (!req.query.limit) {
@@ -265,6 +265,25 @@ router.get('/products', async (req, res) => {
       countProducts(filters)
     ]);
     res.json({ products, total });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.get('/products/:id/related', async (req, res) => {
+  try {
+    const [p] = await getAllSortedProducts({ id: req.params.id });
+    if (!p) return res.json({ products: [] });
+    const pool = await getAllSortedProducts({ category: p.category_name || 'Uncategorized' });
+    const score = x =>
+      (x.type_name && x.type_name === p.type_name ? 3 : 0) +
+      (x.sub_category && x.sub_category === p.sub_category ? 2 : 0) +
+      (x.brand === p.brand ? 1 : 0);
+    const products = pool
+      .filter(x => x.id !== p.id)
+      .sort((a, b) => score(b) - score(a))
+      .slice(0, 8);
+    res.json({ products });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

@@ -477,6 +477,7 @@ async function saveToolEntry(e) {
     id: editId || `tool-${Date.now()}`,
     category: document.getElementById('toolCategorySelect').value,
     sub_category: document.getElementById('toolSubCategoryInput').value.trim(),
+    type_name: document.getElementById('toolTypeName').value.trim(),
     brand: document.getElementById('toolBrandInput').value.trim(),
     name: document.getElementById('toolNameInput').value.trim(),
     series: document.getElementById('toolSeriesInput').value.trim(),
@@ -831,6 +832,7 @@ function editToolEntry(toolId) {
   if (!ADMIN.categories.includes(tool.category_name)) ADMIN.categories.push(tool.category_name);
   populateCategoryDropdowns(tool.category_name);
   document.getElementById('toolSubCategoryInput').value = tool.sub_category || '';
+  document.getElementById('toolTypeName').value = tool.type_name || '';
   document.getElementById('toolBrandInput').value = tool.brand || '';
   renderFinishOptions(tool.finish || '');
   document.getElementById('toolDiscountInput').value = tool.discount_percent ?? 0;
@@ -878,6 +880,7 @@ async function deleteToolEntry(toolId) {
 
 function resetUploadForm() {
   document.getElementById('toolUploadForm').reset();
+  document.getElementById('toolTypeName').value = '';
   document.getElementById('editingToolId').value = '';
   document.getElementById('formModeBadge').textContent = 'New Product Entry';
   document.getElementById('formHeading').textContent = 'Upload Tool to Catalogue';

@@ -39,6 +39,7 @@
     <span class="mx-1">&gt;</span>
     <span id="crumbCategory">Hand Tools</span>
     <span id="crumbSubCategoryWrap" class="hidden"><span class="mx-1">&gt;</span><span id="crumbSubCategory"></span></span>
+    <span id="crumbTypeNameWrap" class="hidden"><span class="mx-1">&gt;</span><span id="crumbTypeName"></span></span>
     <span class="mx-1">&gt;</span>
     <span id="crumbName" class="text-gray-800 font-medium">Loading...</span>
   </div>
@@ -50,6 +51,7 @@
     </div>
 
     <div id="variantMatrixContainer"></div>
+    <div id="relatedContainer"></div>
   </main>
 
   <script>
@@ -91,11 +93,66 @@
           subWrap.classList.add('hidden');
         }
 
+        const typeWrap = document.getElementById('crumbTypeNameWrap');
+        const typeEl = document.getElementById('crumbTypeName');
+        if (product.type_name) {
+          typeEl.textContent = product.type_name;
+          typeWrap.classList.remove('hidden');
+        } else {
+          typeWrap.classList.add('hidden');
+        }
+
         document.getElementById('crumbName').textContent = product.name;
         renderProductDetail();
+        loadRelated(product.id);
       } catch (err) {
         document.getElementById('productContainer').innerHTML =
           `<div class="col-span-full text-center py-12 text-sm text-red-600">Error loading product from server.</div>`;
+      }
+    }
+
+    async function loadRelated(id) {
+      const container = document.getElementById('relatedContainer');
+      try {
+        const res = await fetch(`/api/products/${encodeURIComponent(id)}/related`, { cache: 'no-store' });
+        const data = await res.json();
+        const products = Array.isArray(data.products) ? data.products : [];
+        if (!products.length) {
+          container.innerHTML = '';
+          return;
+        }
+
+        const cards = products.map(r => {
+          const variants = r.variants && r.variants.length
+            ? r.variants
+            : [{ size: 'Standard', sku: '', price: 0, stock: 'In Stock' }];
+          const rates = variants
+            .map(v => computeVariantPricing(r, v).shownRate)
+            .filter(rate => Number(rate) > 0);
+          const lowestRate = rates.length ? Math.min(...rates) : 0;
+          const imageHtml = hasValue(r.image)
+            ? `<img src="${escapeAttr(r.image)}" alt="${escapeHtml(r.name)}" class="w-full h-36 object-contain bg-white" />`
+            : `<div class="w-full h-36 flex items-center justify-center text-xs text-gray-400">No Image Available</div>`;
+
+          return `
+            <a href="/product.html?id=${encodeURIComponent(r.id)}" class="block shrink-0 w-48 sm:w-52 border border-gray-200 rounded-lg overflow-hidden bg-white hover:border-red-300 transition">
+              ${imageHtml}
+              <div class="p-3 space-y-1">
+                <div class="text-sm font-semibold text-gray-900 line-clamp-2">${escapeHtml(r.name)}</div>
+                ${lowestRate > 0 ? `<div class="text-xs text-gray-600">from ${formatINR(lowestRate)}</div>` : ''}
+              </div>
+            </a>
+          `;
+        }).join('');
+
+        container.innerHTML = `
+          <div class="bg-white border border-gray-200 rounded-lg p-5 sm:p-6">
+            <h2 class="text-sm font-bold text-gray-900 uppercase mb-3">Related products</h2>
+            <div class="flex gap-3 overflow-x-auto pb-2">${cards}</div>
+          </div>
+        `;
+      } catch (_) {
+        container.innerHTML = '';
       }
     }
 
@@ -198,6 +255,7 @@
       if (hasValue(brand)) specRows.push(['Brand', escapeHtml(brand)]);
       if (hasValue(p.category_name)) specRows.push(['Category', escapeHtml(p.category_name)]);
       if (hasValue(p.sub_category)) specRows.push(['Subcategory', escapeHtml(p.sub_category)]);
+      if (hasValue(p.type_name)) specRows.push(['Type', escapeHtml(p.type_name)]);
       if (hasValue(p.series)) specRows.push(['Model / Series', `<span class="font-mono">${escapeHtml(p.series)}</span>`]);
       if (hasValue(effectiveFinish)) specRows.push(['Finish', escapeHtml(effectiveFinish)]);
       if (hasValue(v.size)) specRows.push(['Selected Size', `<span class="font-semibold">${escapeHtml(v.size)}</span>`]);

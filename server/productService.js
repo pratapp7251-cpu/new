@@ -55,7 +55,7 @@ const ORDER_BY = {
 const CATEGORY_SQL = `COALESCE(NULLIF(category_name, ''), 'Uncategorized')`;
 const BRAND_SQL = `COALESCE(NULLIF(TRIM(brand), ''), 'Taparia')`;
 
-function buildFilter({ id, category = 'ALL', subCategory = 'ALL', brand = 'ALL', search = '' }) {
+function buildFilter({ id, category = 'ALL', subCategory = 'ALL', typeName = 'ALL', brand = 'ALL', search = '' }) {
   let where = 'WHERE 1=1';
   const args = [];
   const add = (condition, value) => {
@@ -66,13 +66,14 @@ function buildFilter({ id, category = 'ALL', subCategory = 'ALL', brand = 'ALL',
   if (id) add('id = ?', id);
   if (category && category !== 'ALL') add(`${CATEGORY_SQL} = ?`, category);
   if (subCategory && subCategory !== 'ALL') add('sub_category = ?', subCategory);
+  if (typeName && typeName !== 'ALL') add('type_name = ?', typeName);
   if (brand && brand !== 'ALL') add(`${BRAND_SQL} = ?`, brand);
 
   const term = String(search || '').trim().toLowerCase();
   if (term) {
     const text = (cols) => `LOWER(${cols.map((c) => `COALESCE(${c}, '')`).join(" || ' ' || ")})`;
     where += ` AND (
-      INSTR(${text(['name', 'brand', 'category_name', 'sub_category', 'series', 'finish', 'description'])}, ?) > 0
+      INSTR(${text(['name', 'brand', 'category_name', 'sub_category', 'type_name', 'series', 'finish', 'description'])}, ?) > 0
       OR id IN (
         SELECT product_id FROM product_variants
         WHERE INSTR(${text(['size', 'opening', 'finish', 'packaging', 'sku', 'custom_specs'])}, ?) > 0
@@ -134,6 +135,7 @@ async function getAllSortedProducts({ sort, limit, offset = 0, ...filters } = {}
       ...p,
       brand: p.brand || 'Taparia',
       sub_category: p.sub_category || '',
+      type_name: p.type_name || '',
       discount_percent: Number(p.discount_percent) || 0,
       gst_percent: Number(p.gst_percent ?? 18) || 0,
       variants,
@@ -153,13 +155,14 @@ async function getFacets() {
   const db = await getDb();
   const res = await db.execute(`
     SELECT ${CATEGORY_SQL} AS category, COALESCE(sub_category, '') AS sub_category,
-           ${BRAND_SQL} AS brand_name, COUNT(*) AS total
+           COALESCE(type_name, '') AS type_name, ${BRAND_SQL} AS brand_name, COUNT(*) AS total
     FROM products
-    GROUP BY 1, 2, 3
+    GROUP BY 1, 2, 3, 4
   `);
   return rowsToObjects(res).map((r) => ({
     category: r.category,
     sub_category: r.sub_category,
+    type_name: r.type_name,
     brand: r.brand_name,
     total: Number(r.total) || 0,
   }));
@@ -170,6 +173,7 @@ async function createProduct(tool) {
   const id = tool.id || `tool-${Date.now()}`;
   const categoryName = tool.category || tool.category_name || 'Uncategorized';
   const subCategory = tool.sub_category || '';
+  const typeName = tool.type_name || '';
   const brand = tool.brand || 'Taparia';
   const defaultFinish = tool.finish || '';
   const discountPct = Number(tool.discount_percent) || 0;
@@ -213,14 +217,15 @@ async function createProduct(tool) {
   await db.execute({
     sql: `
       INSERT OR REPLACE INTO products (
-        id, category_name, sub_category, brand, name, series, finish,
+        id, category_name, sub_category, type_name, brand, name, series, finish,
         discount_percent, gst_percent, description, image
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `,
     args: [
       id,
       categoryName,
       subCategory,
+      typeName,
       brand,
       tool.name,
       tool.series || '',

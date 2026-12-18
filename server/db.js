@@ -72,6 +72,7 @@ function saveLocalDb(db) {
 async function runMigrations(adapter) {
   const productCols = [
     `sub_category TEXT DEFAULT ''`,
+    `type_name TEXT DEFAULT ''`,
     `brand TEXT DEFAULT 'Taparia'`,
     `gst_percent REAL DEFAULT 18`,
     `discount_percent REAL DEFAULT 0`,
@@ -114,6 +115,7 @@ async function initSchema(adapter) {
         id TEXT PRIMARY KEY,
         category_name TEXT NOT NULL,
         sub_category TEXT DEFAULT '',
+        type_name TEXT DEFAULT '',
         brand TEXT DEFAULT 'Taparia',
         name TEXT NOT NULL,
         series TEXT,
