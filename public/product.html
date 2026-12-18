@@ -36,40 +36,41 @@
     .ty-rec-action:hover { border-color:#b91c1c; color:#b91c1c; }
     @media(max-width:640px) {
       .ty-recommendations { padding:13px; }
-      .ty-rec-heading { align-items:flex-start; }
+      .ty-rec-heading { flex-direction:column; align-items:flex-start; gap:10px; }
       .ty-rec-heading h2 { font-size:16px; }
-      .ty-rec-heading p { max-width:220px; }
+      .ty-rec-heading p { max-width:none; }
+      .ty-rec-controls { width:100%; justify-content:space-between; }
       .ty-rec-track { grid-auto-columns: minmax(145px, 44vw); gap:9px; }
       .ty-rec-image-link { height:125px; }
       .ty-rec-body { padding:8px; }
       .ty-rec-price strong { font-size:13px; }
-      .ty-rec-see-all { font-size:10px; }
+      .ty-rec-see-all { font-size:11px; margin-right:auto; }
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col antialiased">
+<body class="min-h-screen flex flex-col antialiased overflow-x-clip">
 
   <!-- HEADER -->
   <header class="sticky top-0 z-30 bg-white border-b border-gray-200 shadow-xs">
-    <div class="max-w-[1360px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-      <a href="/index.html" class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-lg bg-red-600 text-white font-black flex items-center justify-center">TY</div>
-        <div>
-          <div class="font-extrabold text-lg text-gray-900 leading-none">ToolYard</div>
-          <div class="text-[10px] font-semibold uppercase tracking-wider text-gray-500">B2B Industrial Store</div>
+    <div class="max-w-[1360px] mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
+      <a href="/index.html" class="flex items-center gap-2 sm:gap-2.5 min-w-0">
+        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-red-600 text-white font-black flex items-center justify-center shrink-0">TY</div>
+        <div class="min-w-0">
+          <div class="font-extrabold text-base sm:text-lg text-gray-900 leading-none truncate">ToolYard</div>
+          <div class="text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider text-gray-500 truncate">B2B Industrial Store</div>
         </div>
       </a>
 
-      <div class="flex items-center gap-3">
-        <a href="/index.html" class="px-3 py-2 rounded-md border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-50">
-          &larr; Back to Catalogue
+      <div class="flex items-center gap-2 shrink-0">
+        <a href="/index.html" class="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-md border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-50 whitespace-nowrap">
+          &larr; <span class="hidden sm:inline">Back to </span>Catalogue
         </a>
-</div>
+      </div>
     </div>
   </header>
 
   <!-- BREADCRUMB -->
-  <div class="max-w-[1360px] w-full mx-auto px-4 sm:px-6 pt-4 pb-2 text-xs text-gray-500">
+  <div class="max-w-[1360px] w-full mx-auto px-3 sm:px-6 pt-3 sm:pt-4 pb-2 text-xs text-gray-500 break-words leading-relaxed">
     <a href="/index.html" class="hover:text-red-600">Home</a>
     <span class="mx-1">&gt;</span>
     <span id="crumbCategory">Hand Tools</span>
@@ -80,8 +81,8 @@
   </div>
 
   <!-- PRODUCT DETAIL & VARIANTS -->
-  <main class="flex-1 max-w-[1360px] w-full mx-auto px-4 sm:px-6 py-3 space-y-6">
-    <div id="productContainer" class="bg-white border border-gray-200 rounded-lg p-5 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+  <main class="flex-1 max-w-[1360px] w-full mx-auto px-3 sm:px-6 py-3 space-y-5 sm:space-y-6">
+    <div id="productContainer" class="bg-white border border-gray-200 rounded-lg p-3.5 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8">
       <div class="col-span-full text-center py-12 text-sm text-gray-500">Loading product details...</div>
     </div>
 
@@ -346,29 +347,29 @@
       if (hasValue(v.sku)) metaLineParts.push(`SKU: <span class="font-mono text-gray-800">${escapeHtml(v.sku)}</span>`);
 
       document.getElementById('productContainer').innerHTML = `
-        <div class="lg:col-span-5 flex flex-col items-center justify-center border border-gray-200 rounded-lg p-6 bg-white lg:sticky lg:top-20 self-start">
+        <div class="lg:col-span-5 w-full flex flex-col items-center justify-center border border-gray-200 rounded-lg p-4 sm:p-6 bg-white lg:sticky lg:top-20 self-start">
           ${imgHtml}
         </div>
 
-        <div class="lg:col-span-7 space-y-5">
+        <div class="lg:col-span-7 min-w-0 space-y-4 sm:space-y-5">
           <div>
             <div class="flex flex-wrap items-center gap-2 mb-2">
               ${hasValue(p.category_name) ? `<span class="inline-block text-[11px] font-bold uppercase px-2.5 py-0.5 rounded bg-blue-50 text-blue-700">${escapeHtml(p.category_name)}</span>` : ''}
               ${hasValue(p.sub_category) ? `<span class="inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded bg-gray-100 text-gray-700">${escapeHtml(p.sub_category)}</span>` : ''}
               ${hasDisc ? `<span class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">${pricing.discPct}% OFF</span>` : ''}
             </div>
-            <h1 class="text-xl sm:text-2xl font-bold text-gray-900 leading-snug">${escapeHtml(p.name)}</h1>
-            ${metaLineParts.length ? `<p class="text-xs text-gray-500 mt-1.5">${metaLineParts.join(' • ')}</p>` : ''}
+            <h1 class="text-lg sm:text-2xl font-bold text-gray-900 leading-snug break-words">${escapeHtml(p.name)}</h1>
+            ${metaLineParts.length ? `<p class="text-xs text-gray-500 mt-1.5 break-words">${metaLineParts.join(' • ')}</p>` : ''}
           </div>
 
-          <div class="p-4 rounded-lg bg-gray-50 border border-gray-200 space-y-1">
-            <div class="flex items-center justify-between text-xs text-gray-500">
+          <div class="p-3.5 sm:p-4 rounded-lg bg-gray-50 border border-gray-200 space-y-1">
+            <div class="flex flex-wrap items-center justify-between gap-x-2 text-xs text-gray-500">
               <span>${escapeHtml(pricing.gstTag)}</span>
               <span class="font-semibold text-emerald-600">${escapeHtml(v.stock || 'In Stock')}</span>
             </div>
-            <div class="flex items-baseline gap-3">
+            <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               ${hasDisc ? `<span class="text-base line-through text-gray-400 font-mono">${formatINR(pricing.shownMrp)}</span>` : ''}
-              <span class="text-3xl font-extrabold text-gray-900">${formatINR(pricing.shownRate)}</span>
+              <span class="text-2xl sm:text-3xl font-extrabold text-gray-900">${formatINR(pricing.shownRate)}</span>
             </div>
           </div>
 
@@ -380,14 +381,14 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-3 pt-2">
-            <div class="flex items-center border border-gray-300 rounded-md overflow-hidden bg-white">
-              <button type="button" onclick="stepQty(-1)" class="px-3 py-2 bg-gray-100 hover:bg-gray-200 font-bold text-sm">−</button>
-              <input id="detailQty" type="number" min="1" value="1" class="w-14 text-center text-sm font-mono focus:outline-none" />
-              <button type="button" onclick="stepQty(1)" class="px-3 py-2 bg-gray-100 hover:bg-gray-200 font-bold text-sm">+</button>
+            <div class="flex items-center border border-gray-300 rounded-md overflow-hidden bg-white shrink-0">
+              <button type="button" onclick="stepQty(-1)" class="px-3 py-2.5 bg-gray-100 hover:bg-gray-200 font-bold text-sm">−</button>
+              <input id="detailQty" type="number" min="1" value="1" class="w-12 sm:w-14 text-center text-sm font-mono focus:outline-none" />
+              <button type="button" onclick="stepQty(1)" class="px-3 py-2.5 bg-gray-100 hover:bg-gray-200 font-bold text-sm">+</button>
             </div>
 
             <button type="button" onclick="addDetailToCart()"
-              class="px-6 py-2.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold uppercase tracking-wide transition">
+              class="flex-1 sm:flex-none px-5 sm:px-6 py-2.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold uppercase tracking-wide transition">
               Add to Cart
             </button>
           </div>
@@ -396,15 +397,17 @@
             <div class="pt-4 border-t border-gray-200 space-y-2.5">
               <h2 class="text-sm font-bold text-gray-900 uppercase">Product Specifications &amp; Details</h2>
               ${specRowsHtml ? `
-                <table class="w-full text-xs border border-gray-200 rounded-md overflow-hidden">
-                  <tbody class="divide-y divide-gray-200">${specRowsHtml}</tbody>
-                </table>
+                <div class="overflow-x-auto border border-gray-200 rounded-md">
+                  <table class="w-full text-xs">
+                    <tbody class="divide-y divide-gray-200 break-words">${specRowsHtml}</tbody>
+                  </table>
+                </div>
               ` : ''}
 
               ${hasValue(p.description) ? `
                 <div class="pt-2">
                   <h3 class="text-xs font-bold uppercase text-gray-600 mb-1">Description</h3>
-                  <p class="text-xs text-gray-700 leading-relaxed whitespace-pre-line">${escapeHtml(p.description)}</p>
+                  <p class="text-xs text-gray-700 leading-relaxed whitespace-pre-line break-words">${escapeHtml(p.description)}</p>
                 </div>
               ` : ''}
             </div>

@@ -14,35 +14,35 @@
 <body class="min-h-screen flex flex-col antialiased bg-[#f4f5f7] text-gray-800">
 
   <!-- STICKY HEADER & SEARCH -->
-  <header class="sticky top-0 z-30 bg-white border-b border-gray-200 shadow-xs">
-    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-      <a href="/index.html" onclick="resetFilters()" class="flex items-center gap-2.5 shrink-0">
-        <img src="/images/toolyard-logo.svg" alt="ToolYard" class="w-10 h-10 rounded-xl object-contain" />
-        <div class="leading-tight">
-          <div class="font-extrabold text-lg text-gray-900 tracking-tight">ToolYard</div>
-          <div class="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Industrial Store</div>
+  <header class="relative sm:sticky top-0 z-30 bg-white border-b border-gray-200 shadow-xs">
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-6 py-2.5 sm:py-0 sm:h-16 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-2 gap-y-2 sm:gap-4">
+      <a href="/index.html" onclick="resetFilters()" class="flex items-center gap-2 sm:gap-2.5 shrink-0 min-w-0">
+        <img src="/images/toolyard-logo.svg" alt="ToolYard" class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl object-contain shrink-0" />
+        <div class="leading-tight min-w-0">
+          <div class="font-extrabold text-base sm:text-lg text-gray-900 tracking-tight truncate">ToolYard</div>
+          <div class="text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider text-gray-500 truncate">Industrial Store</div>
         </div>
       </a>
 
-      <div class="relative flex-1 max-w-2xl flex items-center">
+      <div class="relative order-3 w-full sm:order-none sm:flex-1 sm:max-w-2xl flex items-center min-w-0">
         <input id="storeSearchInput" type="text" autocomplete="off" oninput="onSearchInput()"
           onkeydown="handleSearchSuggestionKey(event)" onfocus="onSearchInput()"
           placeholder="Search Product, Category, Brand, Size, SKU..."
-          class="w-full h-10 px-3.5 text-xs sm:text-sm bg-white border border-gray-300 rounded-l-md focus:outline-none focus:border-red-600" />
+          class="flex-1 min-w-0 h-10 px-3 text-sm bg-white border border-gray-300 rounded-l-md focus:outline-none focus:border-red-600" />
         <button type="button" onclick="renderCatalogue(); hideSearchSuggestions()"
-          class="h-10 px-5 bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-bold rounded-r-md transition">
+          class="shrink-0 h-10 px-3.5 sm:px-5 bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-bold rounded-r-md transition whitespace-nowrap">
           Search
         </button>
         <div id="searchSuggestions" class="hidden absolute left-0 right-0 top-full z-[90] mt-1 overflow-hidden rounded-md border border-gray-200 bg-white shadow-xl"></div>
       </div>
 
-      <div class="flex items-center gap-3 shrink-0">
-        <a href="/account.html" aria-label="Customer login and orders" title="Login / My Orders" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-md border border-gray-200 bg-white text-gray-700 hover:border-red-500 hover:text-red-600 text-xs sm:text-sm font-bold transition whitespace-nowrap">
-          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg>
+      <div class="order-2 sm:order-none flex items-center gap-2 sm:gap-3 shrink-0">
+        <a href="/account.html" aria-label="Customer login and orders" title="Login / My Orders" class="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 sm:py-2 rounded-md border border-gray-200 bg-white text-gray-700 hover:border-red-500 hover:text-red-600 text-xs sm:text-sm font-bold transition whitespace-nowrap">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="shrink-0"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg>
           <span class="hidden sm:inline">Login / Orders</span><span class="sm:hidden">Login</span>
         </a>
-<button type="button" onclick="toggleCartDrawer(true)"
-          class="flex items-center gap-2 px-3.5 py-2 rounded-md bg-gray-900 hover:bg-gray-800 text-white text-xs sm:text-sm font-bold transition">
+        <button type="button" onclick="toggleCartDrawer(true)"
+          class="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-md bg-gray-900 hover:bg-gray-800 text-white text-xs sm:text-sm font-bold transition whitespace-nowrap">
           <span>Cart</span>
           <span id="cartBadge" class="px-1.5 py-0.5 rounded-full bg-red-600 text-white text-[11px] font-mono">0</span>
         </button>
@@ -50,24 +50,25 @@
     </div>
 
     <!-- CATEGORY STRIP -->
-    <div class="border-t border-gray-100 bg-white">
-      <div id="topCategoryStrip" class="max-w-[1440px] mx-auto px-4 sm:px-6 py-2.5 flex items-center gap-3 overflow-x-auto no-scrollbar text-xs font-semibold text-gray-700">
+    <div class="relative border-t border-gray-100 bg-white">
+      <div id="topCategoryStrip" class="max-w-[1440px] mx-auto px-3 sm:px-6 py-2 flex items-center gap-3 overflow-x-auto no-scrollbar text-xs font-semibold text-gray-700">
       </div>
     </div>
   </header>
+  <div id="tyMenuBackdrop" onclick="closeCategoryMenus()" class="ty-menu-backdrop"></div>
 
   <!-- MAIN STOREFRONT -->
-  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-4 space-y-6">
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-6 py-4 space-y-5 sm:space-y-6">
 
     <!-- HERO BANNER & 4 PROMO CARDS -->
-    <section id="heroSection" class="space-y-4">
+    <section id="heroSection" class="space-y-3 sm:space-y-4">
       <div class="relative rounded-lg overflow-hidden border border-gray-200 bg-gradient-to-r from-[#111827] via-[#1f2937] to-[#991b1b] text-white shadow-xs">
-        <div class="px-6 py-7 sm:px-10 sm:py-9 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <div class="space-y-2.5 max-w-xl">
+        <div class="px-4 py-5 sm:px-10 sm:py-9 flex flex-col md:flex-row items-start md:items-center justify-between gap-5 sm:gap-6">
+          <div class="space-y-2.5 max-w-xl min-w-0">
             <span class="inline-block px-2.5 py-0.5 rounded bg-amber-400 text-gray-950 font-extrabold text-[11px] uppercase tracking-wider">
               B2B Wholesale Storefront
             </span>
-            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
+            <h1 class="text-xl sm:text-3xl font-extrabold tracking-tight leading-tight">
               Industrial Hand Tools, Safety Gear &amp; Construction Supplies
             </h1>
             <p class="text-xs sm:text-sm text-gray-200">
@@ -85,52 +86,52 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-3 w-full md:w-auto shrink-0">
-            <div class="bg-white/10 backdrop-blur-xs border border-white/15 rounded-lg p-3.5 text-center">
-              <div id="heroTotalProducts" class="text-2xl font-black text-amber-400">0</div>
+          <div class="grid grid-cols-2 gap-2.5 sm:gap-3 w-full md:w-auto shrink-0">
+            <div class="bg-white/10 backdrop-blur-xs border border-white/15 rounded-lg p-3 sm:p-3.5 text-center">
+              <div id="heroTotalProducts" class="text-xl sm:text-2xl font-black text-amber-400">0</div>
               <div class="text-[11px] text-gray-200 font-medium">Listed Products</div>
             </div>
-            <div class="bg-white/10 backdrop-blur-xs border border-white/15 rounded-lg p-3.5 text-center">
-              <div id="heroTotalCategories" class="text-2xl font-black text-emerald-400">0</div>
+            <div class="bg-white/10 backdrop-blur-xs border border-white/15 rounded-lg p-3 sm:p-3.5 text-center">
+              <div id="heroTotalCategories" class="text-xl sm:text-2xl font-black text-emerald-400">0</div>
               <div class="text-[11px] text-gray-200 font-medium">Categories</div>
             </div>
           </div>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
         <button type="button" onclick="selectCategory('Spanners & Wrenches')"
-          class="text-left p-4 rounded-lg bg-gradient-to-r from-slate-900 to-slate-800 text-white border border-slate-700 hover:border-red-500 transition flex items-center justify-between">
-          <div>
+          class="min-w-0 text-left p-3.5 sm:p-4 rounded-lg bg-gradient-to-r from-slate-900 to-slate-800 text-white border border-slate-700 hover:border-red-500 transition flex items-center justify-between gap-3">
+          <div class="min-w-0">
             <div class="text-[10px] uppercase font-bold text-amber-400">Hand Tools</div>
             <div class="font-bold text-sm mt-0.5">Spanners &amp; Wrenches</div>
             <div class="text-[11px] text-gray-300 mt-1">Cr-V &amp; Phosphate Finish →</div>
           </div>
-          <span class="text-2xl">🔧</span>
+          <span class="text-2xl shrink-0">🔧</span>
         </button>
 
         <button type="button" onclick="selectCategory('Safety Products')"
-          class="text-left p-4 rounded-lg bg-gradient-to-r from-emerald-900 to-teal-800 text-white border border-emerald-700 hover:border-amber-400 transition flex items-center justify-between">
-          <div>
+          class="min-w-0 text-left p-3.5 sm:p-4 rounded-lg bg-gradient-to-r from-emerald-900 to-teal-800 text-white border border-emerald-700 hover:border-amber-400 transition flex items-center justify-between gap-3">
+          <div class="min-w-0">
             <div class="text-[10px] uppercase font-bold text-amber-300">Industrial PPE</div>
             <div class="font-bold text-sm mt-0.5">Safety Shoes &amp; Gear</div>
             <div class="text-[11px] text-emerald-100 mt-1">ISI Certified Protection →</div>
           </div>
-          <span class="text-2xl">🦺</span>
+          <span class="text-2xl shrink-0">🦺</span>
         </button>
 
         <button type="button" onclick="selectCategory('Construction Material')"
-          class="text-left p-4 rounded-lg bg-gradient-to-r from-amber-800 to-orange-700 text-white border border-amber-600 hover:border-white transition flex items-center justify-between">
-          <div>
+          class="min-w-0 text-left p-3.5 sm:p-4 rounded-lg bg-gradient-to-r from-amber-800 to-orange-700 text-white border border-amber-600 hover:border-white transition flex items-center justify-between gap-3">
+          <div class="min-w-0">
             <div class="text-[10px] uppercase font-bold text-amber-200">Site Essentials</div>
             <div class="font-bold text-sm mt-0.5">Construction Material</div>
             <div class="text-[11px] text-amber-100 mt-1">Fasteners &amp; Adhesives →</div>
           </div>
-          <span class="text-2xl">🏗️</span>
+          <span class="text-2xl shrink-0">🏗️</span>
         </button>
 
-        <div class="p-4 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-between">
-          <div>
+        <div class="min-w-0 p-3.5 sm:p-4 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-between gap-3">
+          <div class="min-w-0">
             <div class="text-[10px] uppercase font-extrabold text-red-600">Bulk Orders?</div>
             <div class="font-bold text-sm text-gray-900 mt-0.5">Add to Enquiry Cart</div>
             <button type="button" onclick="toggleCartDrawer(true)"
@@ -138,7 +139,7 @@
               View Quotation Cart →
             </button>
           </div>
-          <span class="text-2xl">📋</span>
+          <span class="text-2xl shrink-0">📋</span>
         </div>
       </div>
     </section>
@@ -159,9 +160,9 @@
     </section>
 
     <!-- FILTER & SORT TOOLBAR -->
-    <section id="allProductsSection" class="bg-white border border-gray-200 rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-2.5">
-        <h2 id="catalogueHeading" class="text-base sm:text-lg font-extrabold text-gray-900">All Products</h2>
+    <section id="allProductsSection" class="bg-white border border-gray-200 rounded-lg p-3 sm:px-4 sm:py-3 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2.5 sm:gap-3">
+      <div class="flex flex-wrap items-center gap-2 min-w-0">
+        <h2 id="catalogueHeading" class="text-base sm:text-lg font-extrabold text-gray-900 break-words">All Products</h2>
         <span id="productCountLabel" class="px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 text-xs font-semibold">
           Loading...
         </span>
@@ -171,19 +172,19 @@
         </button>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2.5 text-xs">
+      <div class="w-full sm:w-auto grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-2.5 text-xs">
         <select id="subCategoryFilterSelect" onchange="selectSubCategory(this.value)"
-          class="px-2.5 py-1.5 border border-gray-300 rounded-md text-xs font-medium text-gray-800 bg-white focus:outline-none focus:border-red-600">
+          class="w-full min-w-0 max-w-full sm:w-auto px-2.5 py-2 sm:py-1.5 border border-gray-300 rounded-md text-xs font-medium text-gray-800 bg-white focus:outline-none focus:border-red-600">
           <option value="ALL">All Subcategories</option>
         </select>
 
         <select id="brandFilterSelect" onchange="renderCatalogue()"
-          class="px-2.5 py-1.5 border border-gray-300 rounded-md text-xs font-medium text-gray-800 bg-white focus:outline-none focus:border-red-600">
+          class="w-full min-w-0 max-w-full sm:w-auto px-2.5 py-2 sm:py-1.5 border border-gray-300 rounded-md text-xs font-medium text-gray-800 bg-white focus:outline-none focus:border-red-600">
           <option value="ALL">All Brands</option>
         </select>
 
         <select id="sortSelect" onchange="renderCatalogue()"
-          class="px-2.5 py-1.5 border border-gray-300 rounded-md text-xs font-medium text-gray-800 bg-white focus:outline-none focus:border-red-600">
+          class="col-span-2 sm:col-span-1 w-full min-w-0 max-w-full sm:w-auto px-2.5 py-2 sm:py-1.5 border border-gray-300 rounded-md text-xs font-medium text-gray-800 bg-white focus:outline-none focus:border-red-600">
           <option value="name-asc">Sort: A to Z</option>
           <option value="price-asc">Price: Low to High</option>
           <option value="price-desc">Price: High to Low</option>
@@ -193,7 +194,7 @@
 
     <!-- SQUARE BOX PRODUCT GRID -->
     <section>
-      <div id="storeProductsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 sm:gap-4"></div>
+      <div id="storeProductsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 sm:gap-4"></div>
       <div class="flex justify-center py-5">
         <button id="loadMoreBtn" type="button" onclick="loadMore()"
           class="hidden px-6 py-2 rounded-md bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold">
@@ -206,7 +207,7 @@
 
   <!-- CART DRAWER -->
   <div id="cartBackdrop" onclick="toggleCartDrawer(false)" class="fixed inset-0 bg-black/50 z-40 hidden"></div>
-  <aside id="cartDrawer" class="fixed top-0 right-0 z-50 w-full max-w-md h-full bg-white border-l border-gray-200 shadow-2xl hidden flex-col">
+  <aside id="cartDrawer" class="fixed top-0 right-0 z-50 w-full max-w-md h-[100dvh] bg-white border-l border-gray-200 shadow-2xl hidden flex-col">
     <div class="p-4 border-b border-gray-200 flex items-center justify-between">
       <div>
         <h2 class="font-bold text-base text-gray-900">Quotation / Enquiry Cart</h2>
@@ -220,7 +221,7 @@
         <span>Total Amount</span>
         <span id="cartTotalDisplay" class="font-mono text-base text-red-600">₹ 0.00</span>
       </div>
-      <button type="button" onclick="goToCheckout()" class="w-full py-2 rounded-md bg-red-600 hover:bg-red-700 text-white text-xs font-bold">Proceed to Checkout</button>
+      <button type="button" onclick="goToCheckout()" class="w-full py-2.5 rounded-md bg-red-600 hover:bg-red-700 text-white text-xs font-bold">Proceed to Checkout</button>
       <button type="button" onclick="clearCartItems()" class="w-full py-2 rounded-md border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-100">
         Clear Cart
       </button>
@@ -420,20 +421,48 @@
         }).join('');
       };
       const strip = document.getElementById('topCategoryStrip');
-      strip.className = 'ty-category-nav max-w-[1440px] mx-auto px-4 sm:px-6';
+      strip.className = 'ty-category-nav max-w-[1440px] mx-auto px-2 sm:px-6';
       strip.innerHTML =
-        '<button type="button" class="ty-nav-all '+(STATE.selectedCategory==='ALL'?'is-active':'')+'" onclick="selectCategory(\'ALL\')"><span class="ty-nav-icon">▦</span><span>All Products</span></button>' +
+        '<button type="button" class="ty-nav-all '+(STATE.selectedCategory==='ALL'?'is-active':'')+'" onclick="closeCategoryMenus(); selectCategory(\'ALL\')"><span class="ty-nav-icon">▦</span><span>All Products</span></button>' +
         cats.map(c => {
           const count = counts[c] || 0;
           return '<div class="ty-nav-item '+(STATE.selectedCategory===c?'is-active':'')+'">'+
-            '<button type="button" class="ty-nav-trigger" aria-haspopup="true" onclick="this.parentElement.classList.toggle(\'menu-open\')"><span class="ty-nav-icon">'+iconFor(c)+'</span><span>'+escapeHtml(c)+'</span><span class="ty-nav-chevron">⌄</span></button>'+
-            '<div class="ty-mega-menu"><div class="ty-mega-top"><div><small>EXPLORE CATEGORY</small><strong>'+escapeHtml(c)+'</strong></div><span>'+count.toLocaleString('en-IN')+' products</span></div>'+
+            '<button type="button" class="ty-nav-trigger" aria-haspopup="true" aria-expanded="false" onclick="toggleCategoryMenu(this, event)"><span class="ty-nav-icon">'+iconFor(c)+'</span><span>'+escapeHtml(c)+'</span><span class="ty-nav-chevron">⌄</span></button>'+
+            '<div class="ty-mega-menu"><div class="ty-mega-top"><div><small>EXPLORE CATEGORY</small><strong>'+escapeHtml(c)+'</strong></div><span class="ty-mega-top-meta"><span>'+count.toLocaleString('en-IN')+' products</span><button type="button" class="ty-mega-close" aria-label="Close menu" onclick="closeCategoryMenus()">✕</button></span></div>'+
             '<div class="ty-mega-grid">'+menuFor(c)+'</div>'+
-            '<button type="button" class="ty-mega-viewall" onclick="selectCategory(\''+escapeAttr(c)+'\')">View all '+escapeHtml(c)+' products →</button></div></div>';
+            '<button type="button" class="ty-mega-viewall" onclick="closeCategoryMenus(); selectCategory(\''+escapeAttr(c)+'\')">View all '+escapeHtml(c)+' products →</button></div></div>';
         }).join('');
     }
 
+    function toggleCategoryMenu(btn, event) {
+      if (event) event.stopPropagation();
+      const item = btn.parentElement;
+      const isOpen = item.classList.contains('menu-open');
+      closeCategoryMenus();
+      if (!isOpen) {
+        item.classList.add('menu-open');
+        btn.setAttribute('aria-expanded', 'true');
+        if (window.innerWidth <= 760) {
+          document.getElementById('tyMenuBackdrop')?.classList.add('is-open');
+        }
+      }
+    }
+
+    function closeCategoryMenus() {
+      document.querySelectorAll('.ty-nav-item.menu-open').forEach(el => {
+        el.classList.remove('menu-open');
+        el.querySelector('.ty-nav-trigger')?.setAttribute('aria-expanded', 'false');
+      });
+      document.getElementById('tyMenuBackdrop')?.classList.remove('is-open');
+    }
+
+    document.addEventListener('click', e => {
+      if (!e.target.closest('#topCategoryStrip')) closeCategoryMenus();
+      if (!e.target.closest('#storeSearchInput') && !e.target.closest('#searchSuggestions')) hideSearchSuggestions();
+    });
+
     function selectMenuItem(category, subCategory, typeName) {
+      closeCategoryMenus();
       STATE.selectedCategory = category;
       STATE.selectedSubCategory = subCategory || 'ALL';
       STATE.selectedTypeName = typeName || 'ALL';
@@ -681,36 +710,36 @@
                </div>`;
 
           return `
-            <article class="bg-white border border-gray-200 hover:border-red-400 hover:shadow-md rounded-lg overflow-hidden flex flex-col justify-between transition group">
-              <div>
+            <article class="min-w-0 bg-white border border-gray-200 hover:border-red-400 hover:shadow-md rounded-lg overflow-hidden flex flex-col justify-between transition group">
+              <div class="min-w-0">
                 <a href="${detailUrl}" class="relative block w-full aspect-square bg-white border-b border-gray-100 overflow-hidden">
                   ${imgBlock}
 
-                  <span class="absolute top-2 left-2 px-2 py-0.5 rounded bg-gray-900/85 text-white text-[10px] font-bold tracking-wide">
+                  <span class="absolute top-1.5 left-1.5 sm:top-2 sm:left-2 max-w-[56%] truncate px-1.5 sm:px-2 py-0.5 rounded bg-gray-900/85 text-white text-[9px] sm:text-[10px] font-bold tracking-wide">
                     ${escapeHtml(brandName)}
                   </span>
 
                   <span id="disc-${escapeAttr(p.id)}"
                     class="${pricing0.discPct > 0
-                      ? 'absolute top-2 right-2 px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-extrabold'
+                      ? 'absolute top-1.5 right-1.5 sm:top-2 sm:right-2 whitespace-nowrap px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9px] sm:text-[10px] font-extrabold'
                       : 'hidden'}">
                     ${pricing0.discPct > 0 ? `${pricing0.discPct}% OFF` : ''}
                   </span>
                 </a>
 
-                <div class="p-3 space-y-2">
-                  <a href="${detailUrl}" class="block">
+                <div class="p-2.5 sm:p-3 space-y-1.5 sm:space-y-2 min-w-0">
+                  <a href="${detailUrl}" class="block min-w-0">
                     <div class="text-[10px] font-semibold uppercase tracking-wide text-gray-400 truncate">
                       ${escapeHtml([p.category_name, p.sub_category].filter(Boolean).join(' • '))}
                     </div>
-                    <h3 class="text-xs sm:text-sm font-semibold text-gray-900 group-hover:text-red-600 leading-snug line-clamp-2 mt-0.5 min-h-[2.4rem]">
+                    <h3 class="text-xs sm:text-sm font-semibold text-gray-900 group-hover:text-red-600 leading-snug line-clamp-2 mt-0.5 min-h-[2.25rem] sm:min-h-[2.4rem] break-words">
                       ${escapeHtml(p.name)}
                     </h3>
                   </a>
 
                   ${variants.length > 1
                     ? `<select id="var-${escapeAttr(p.id)}" onchange="onVariantChange('${escapeAttr(p.id)}', this.value)"
-                        class="w-full px-2 py-1 border border-gray-200 rounded text-[11px] font-medium text-gray-700 bg-gray-50 focus:outline-none focus:border-red-500">
+                        class="w-full min-w-0 max-w-full px-1.5 sm:px-2 py-1 border border-gray-200 rounded text-[11px] font-medium text-gray-700 bg-gray-50 focus:outline-none focus:border-red-500">
                         ${options}
                       </select>`
                     : `<div class="text-[11px] text-gray-500 truncate">Size: <span class="font-medium text-gray-700">${escapeHtml(v0.size)}</span></div>`
@@ -718,14 +747,14 @@
                 </div>
               </div>
 
-              <div class="px-3 pb-3 pt-1 space-y-2">
+              <div class="px-2.5 pb-2.5 sm:px-3 sm:pb-3 pt-1 space-y-2 min-w-0">
                 <div id="price-${escapeAttr(p.id)}">
                   ${renderPriceHtml(pricing0)}
                 </div>
 
                 ${isOutOfStock
-                  ? `<a href="${detailUrl}" class="block w-full py-2 rounded-md bg-amber-500 hover:bg-amber-600 text-center text-slate-950 text-xs font-bold uppercase tracking-wide transition">Request a Quote</a>`
-                  : `<button type="button" onclick="addToCart('${escapeAttr(p.id)}')" class="w-full py-2 rounded-md bg-red-600 hover:bg-red-700 text-white text-xs font-bold uppercase tracking-wide transition">Add to Cart</button>`}
+                  ? `<a href="${detailUrl}" class="block w-full py-2 rounded-md bg-amber-500 hover:bg-amber-600 text-center text-slate-950 text-[11px] sm:text-xs font-bold uppercase tracking-wide transition">Request a Quote</a>`
+                  : `<button type="button" onclick="addToCart('${escapeAttr(p.id)}')" class="w-full py-2 rounded-md bg-red-600 hover:bg-red-700 text-white text-[11px] sm:text-xs font-bold uppercase tracking-wide transition">Add to Cart</button>`}
               </div>
             </article>
           `;
@@ -751,7 +780,7 @@
       const discEl = document.getElementById(`disc-${productId}`);
       if (discEl) {
         if (pricing.discPct > 0) {
-          discEl.className = 'absolute top-2 right-2 px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-extrabold';
+          discEl.className = 'absolute top-1.5 right-1.5 sm:top-2 sm:right-2 whitespace-nowrap px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9px] sm:text-[10px] font-extrabold';
           discEl.textContent = `${pricing.discPct}% OFF`;
         } else {
           discEl.className = 'hidden';
