@@ -99,13 +99,14 @@ function updateAdminLockUI() {
 function populateCategoryDropdowns(selected = '') {
   const formSel = document.getElementById('toolCategorySelect');
   const filterSel = document.getElementById('adminCatFilter');
+  const previousFilter = filterSel?.value || 'ALL';
 
   formSel.innerHTML = ADMIN.categories.map(c =>
     `<option value="${escapeHtml(c)}" ${c === selected ? 'selected' : ''}>${escapeHtml(c)}</option>`
   ).join('');
 
   filterSel.innerHTML = `<option value="ALL">All Categories (${ADMIN.categories.length})</option>` +
-    ADMIN.categories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+    ADMIN.categories.map(c => `<option value="${escapeHtml(c)}" ${c === previousFilter ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('');
 
   renderSubCategoryDatalist();
 }
