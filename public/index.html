@@ -158,6 +158,21 @@
       </div>
     </section>
 
+    <!-- CATEGORY DISCOVERY -->
+    <section id="categoryDiscoverySection" class="ty-discovery">
+      <div class="ty-discovery-heading">
+        <div>
+          <p class="ty-discovery-eyebrow">FIND THE RIGHT TOOL</p>
+          <h2>Shop by category</h2>
+          <p>Explore the ToolYard catalogue by the work you need to get done.</p>
+        </div>
+        <a href="#allProductsSection" class="ty-discovery-link">View full catalogue →</a>
+      </div>
+      <div id="categoryDiscoveryGrid" class="ty-category-grid">
+        <div class="ty-category-loading">Loading categories…</div>
+      </div>
+    </section>
+
     <!-- FILTER & SORT TOOLBAR -->
     <section id="allProductsSection" class="bg-white border border-gray-200 rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-2.5">
@@ -275,6 +290,7 @@
         renderBrandFilter();
         renderCategoryStrip();
         renderSubCategoryDropdown();
+        renderCategoryDiscovery();
         await renderCatalogue();
       } catch (err) {
         console.error('Error loading storefront:', err);
@@ -416,6 +432,22 @@
             </button>
           `;
         }).join('');
+    }
+
+    function renderCategoryDiscovery() {
+      const container = document.getElementById('categoryDiscoveryGrid');
+      if (!container) return;
+      const counts = {};
+      STATE.facets.forEach(f => { counts[f.category] = (counts[f.category] || 0) + Number(f.total || 0); });
+      const categories = Object.entries(counts).filter(([, count]) => count > 0).sort((a, b) => b[1] - a[1]).slice(0, 8);
+      const symbols = ['🔧', '🦺', '🏗️', '🧰', '⚙️', '🔩', '🛠️', '📦'];
+      if (!categories.length) { container.innerHTML = '<p class="ty-category-loading">Categories will appear here when products are available.</p>'; return; }
+      container.innerHTML = categories.map(([name, count], index) =>
+        '<button type="button" class="ty-category-tile" onclick="selectCategory(\'' + escapeAttr(name) + '\')">' +
+          '<span class="ty-category-icon" aria-hidden="true">' + symbols[index % symbols.length] + '</span>' +
+          '<span class="ty-category-copy"><strong>' + escapeHtml(name) + '</strong><small>' + count.toLocaleString('en-IN') + ' products</small></span>' +
+          '<span class="ty-category-arrow" aria-hidden="true">→</span></button>'
+      ).join('');
     }
 
     function renderSubCategoryDropdown() {
