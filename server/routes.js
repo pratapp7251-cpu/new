@@ -8,7 +8,8 @@ const {
   getFacets,
   createProduct,
   deleteProduct,
-  getSortedCategories
+  getSortedCategories,
+  moveProductsAndDeleteCategory
 } = require('./productService');
 const { getDb } = require('./db');
 const { saveImageLocallyByProductName } = require('./imageHelper');
@@ -244,6 +245,17 @@ router.get('/categories', async (req, res) => {
     res.json({ categories });
   } catch (err) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+router.delete('/categories/:name', async (req, res) => {
+  try {
+    const source = decodeURIComponent(req.params.name);
+    const target = String(req.body?.moveTo || '').trim();
+    await moveProductsAndDeleteCategory(source, target);
+    res.json({ success: true, movedTo: target });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
   }
 });
 
