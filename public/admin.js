@@ -851,6 +851,7 @@ async function fetchProductsFromSQLite() {
 
     document.getElementById('storeCountBadge').textContent = ADMIN.tools.length;
     populateCategoryDropdowns();
+    renderCategoryDeleteOptions();
     renderBrandDatalist();
     renderAdminInventory();
   } catch (err) {
