@@ -10,6 +10,7 @@ const {
   deleteProduct,
   getSortedCategories
 } = require('./productService');
+const { getDb } = require('./db');
 const { saveImageLocallyByProductName } = require('./imageHelper');
 
 function sleep(ms) {
@@ -272,6 +273,28 @@ router.get('/products', async (req, res) => {
 router.get('/facets', async (req, res) => {
   try {
     res.json({ facets: await getFacets() });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.get('/images/:id', async (req, res) => {
+  try {
+    const db = await getDb();
+    const result = await db.execute({
+      sql: 'SELECT mime, data FROM product_images WHERE id = ?',
+      args: [req.params.id],
+    });
+    const row = result.rows[0];
+    if (!row) return res.status(404).json({ error: 'Image not found.' });
+
+    const image = Array.isArray(row)
+      ? { mime: row[0], data: row[1] }
+      : row;
+
+    res.set('Content-Type', image.mime || 'application/octet-stream');
+    res.set('Cache-Control', 'public, max-age=31536000, immutable');
+    res.send(Buffer.from(image.data));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

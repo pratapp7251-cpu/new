@@ -61,6 +61,19 @@ const rows = (await db.execute(
 console.log(`Products with a file-based image: ${rows.length}\n`);
 
 const done = new Map(); // file name -> image id, so a file used by several products is stored once
+const tableInfo = await db.execute("PRAGMA table_info(product_images)");
+if (tableInfo.rows.length) {
+  const existing = await db.execute(`
+    SELECT pi.id, p.image
+    FROM product_images pi
+    JOIN products p ON p.id = pi.product_id
+    WHERE p.image IS NOT NULL AND p.image != ''
+  `);
+  for (const row of existing.rows) {
+    const base = path.basename(String(row.image).split("?")[0]);
+    done.set(base, row.id);
+  }
+}
 const missing = [];
 let migrated = 0, savedBytes = 0;
 
