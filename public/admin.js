@@ -1,22 +1,4 @@
 // public/admin.js
-const DEFAULT_CATEGORIES = [
-  'Safety Products',
-  'Construction Material',
-  'Spanners & Wrenches',
-  'Sockets & Ratchets',
-  'Torque Wrenches',
-  'Pliers & Cutters',
-  'Screwdrivers & Testers',
-  'VDE 1000V Insulated Tools',
-  'Hammers & Chisels',
-  'Pullers & Vices',
-  'Files & Hacksaws',
-  'Drill Bits & Abrasives',
-  'Measuring Tools',
-  'Tool Boxes & Jacks',
-  'Non-Sparking Tools'
-];
-
 const DEFAULT_SUBCATEGORIES = {
   'Safety Products': ['Safety Shoes', 'Safety Helmets', 'Hand Gloves', 'Reflective Jackets', 'Eye & Ear Protection'],
   'Construction Material': ['Cement & Concrete', 'Fasteners & Anchors', 'Adhesives & Sealants', 'TMT & Structural', 'Waterproofing'],
@@ -42,7 +24,7 @@ const DEFAULT_FINISHES = [
 const ADMIN = {
   isUnlocked: sessionStorage.getItem('toolyard_admin_unlocked') === 'true',
   currentImageData: '',
-  categories: [...DEFAULT_CATEGORIES],
+  categories: [],
   customSpecColumns: [],
   tools: []
 };
@@ -889,7 +871,7 @@ function editToolEntry(toolId) {
   document.getElementById('submitBtnText').textContent = 'Update Tool in SQLite';
   document.getElementById('cancelEditBtn').classList.remove('hidden');
 
-  if (!ADMIN.categories.includes(tool.category_name)) ADMIN.categories.push(tool.category_name);
+  // Category dropdowns are sourced only from the categories table.
   populateCategoryDropdowns(tool.category_name);
   document.getElementById('toolSubCategoryInput').value = tool.sub_category || '';
   document.getElementById('toolTypeName').value = tool.type_name || '';
