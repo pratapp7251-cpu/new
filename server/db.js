@@ -171,7 +171,9 @@ async function initSchema(adapter) {
         created_at TEXT DEFAULT CURRENT_TIMESTAMP,
         updated_at TEXT DEFAULT CURRENT_TIMESTAMP
       )`,
-
+    ],
+    'write'
+  );
 
   await runMigrations(adapter);
   initialized = true;
