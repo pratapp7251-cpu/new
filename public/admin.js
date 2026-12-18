@@ -8,7 +8,6 @@ const DEFAULT_CATEGORIES = [
   'Pliers & Cutters',
   'Screwdrivers & Testers',
   'VDE 1000V Insulated Tools',
-  'Allen & Torx Keys',
   'Hammers & Chisels',
   'Pullers & Vices',
   'Files & Hacksaws',
