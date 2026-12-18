@@ -272,17 +272,49 @@ router.get('/products', async (req, res) => {
 
 router.get('/products/:id/related', async (req, res) => {
   try {
-    const [p] = await getAllSortedProducts({ id: req.params.id });
+    // Load the catalogue once and compare IDs as strings. Product IDs may be
+    // returned as numbers by one data source and strings by another.
+    const catalogue = await getAllSortedProducts({});
+    const requestedId = String(req.params.id ?? '').trim();
+    const p = catalogue.find(item => String(item.id ?? '').trim() === requestedId);
     if (!p) return res.json({ products: [] });
-    const pool = await getAllSortedProducts({ category: p.category_name || 'Uncategorized' });
-    const score = x =>
-      (x.type_name && x.type_name === p.type_name ? 3 : 0) +
-      (x.sub_category && x.sub_category === p.sub_category ? 2 : 0) +
-      (x.brand === p.brand ? 1 : 0);
-    const products = pool
-      .filter(x => x.id !== p.id)
-      .sort((a, b) => score(b) - score(a))
+
+    const normalize = value => String(value ?? '').trim().toLowerCase();
+    const currentName = normalize(p.name);
+    const currentCategory = normalize(p.category_name);
+    const currentSubCategory = normalize(p.sub_category);
+    const currentType = normalize(p.type_name);
+    const currentBrand = normalize(p.brand);
+
+    // Never recommend the current product itself, including duplicate rows
+    // with the same ID or exact product name.
+    const candidates = catalogue.filter(item => {
+      const itemId = String(item.id ?? '').trim();
+      const itemName = normalize(item.name);
+      return itemId !== requestedId && itemName && itemName !== currentName;
+    });
+
+    const score = item => {
+      const category = normalize(item.category_name);
+      const subCategory = normalize(item.sub_category);
+      const type = normalize(item.type_name);
+      const brand = normalize(item.brand);
+      return (currentType && type === currentType ? 8 : 0) +
+        (currentSubCategory && subCategory === currentSubCategory ? 6 : 0) +
+        (currentCategory && category === currentCategory ? 4 : 0) +
+        (currentBrand && brand === currentBrand ? 1 : 0);
+    };
+
+    const products = candidates
+      .map((item, index) => ({ item, index, relevance: score(item) }))
+      .filter(entry => entry.relevance > 0)
+      .sort((a, b) => b.relevance - a.relevance || a.index - b.index)
+      .map(entry => entry.item)
+      .filter((item, index, list) =>
+        list.findIndex(other => String(other.id ?? '') === String(item.id ?? '')) === index
+      )
       .slice(0, 8);
+
     res.json({ products });
   } catch (err) {
     res.status(500).json({ error: err.message });
