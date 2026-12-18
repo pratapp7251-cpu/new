@@ -22,7 +22,7 @@ const DEFAULT_FINISHES = [
 ];
 
 const ADMIN = {
-  isUnlocked: sessionStorage.getItem('toolyard_admin_unlocked') === 'true',
+  isUnlocked: false,
   currentImageData: '',
   categories: [],
   customSpecColumns: [],
@@ -38,29 +38,36 @@ document.addEventListener('DOMContentLoaded', () => {
   resetUploadForm();
   setupDragAndDrop();
   updateAdminLockUI();
-  if (ADMIN.isUnlocked) {
-    fetchProductsFromSQLite();
-  }
+  fetch('/api/admin/session', { credentials: 'same-origin' }).then(r => {
+    if (!r.ok) throw new Error('Session expired');
+    ADMIN.isUnlocked = true; sessionStorage.setItem('toolyard_admin_unlocked', 'true'); updateAdminLockUI(); fetchProductsFromSQLite();
+    if (typeof loadAdminEnquiries === 'function') loadAdminEnquiries();
+  }).catch(() => { ADMIN.isUnlocked = false; sessionStorage.removeItem('toolyard_admin_unlocked'); updateAdminLockUI(); });
 });
 
 // --- PIN AUTH ---
-function verifyAdminPin(e) {
+async function verifyAdminPin(e) {
   e.preventDefault();
-  const entered = (document.getElementById('adminPinInput').value || '').replace(/\s+/g, '').toLowerCase();
-  if (entered === 'admin1234') {
+  const entered = (document.getElementById('adminPinInput').value || '').replace(/\s+/g, '');
+  try {
+    const response = await fetch('/api/admin/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin', body: JSON.stringify({ pin: entered })
+    });
+    if (!response.ok) throw new Error('Incorrect admin PIN.');
     ADMIN.isUnlocked = true;
     sessionStorage.setItem('toolyard_admin_unlocked', 'true');
     document.getElementById('pinErrorMsg').classList.add('hidden');
     document.getElementById('adminPinInput').value = '';
     updateAdminLockUI();
     fetchProductsFromSQLite();
-    showToast('Admin Uploader Unlocked');
-  } else {
-    document.getElementById('pinErrorMsg').classList.remove('hidden');
-  }
+    if (typeof loadAdminEnquiries === 'function') loadAdminEnquiries();
+    showToast('Admin workspace unlocked');
+  } catch (_) { document.getElementById('pinErrorMsg').classList.remove('hidden'); }
 }
 
 function lockAdminSession() {
+  fetch('/api/admin/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
   ADMIN.isUnlocked = false;
   sessionStorage.removeItem('toolyard_admin_unlocked');
   updateAdminLockUI();
