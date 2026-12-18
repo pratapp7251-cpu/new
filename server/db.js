@@ -151,9 +151,27 @@ async function initSchema(adapter) {
         custom_specs TEXT DEFAULT '{}',
         FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
       )`,
-    ],
-    'write'
-  );
+      `CREATE TABLE IF NOT EXISTS enquiries (
+        id TEXT PRIMARY KEY,
+        enquiry_type TEXT NOT NULL,
+        product_id TEXT DEFAULT '',
+        product_name TEXT NOT NULL,
+        brand TEXT DEFAULT '',
+        variant TEXT DEFAULT '',
+        quantity INTEGER DEFAULT 1,
+        reference_url TEXT DEFAULT '',
+        customer_name TEXT NOT NULL,
+        customer_phone TEXT NOT NULL,
+        customer_email TEXT DEFAULT '',
+        customer_location TEXT DEFAULT '',
+        message TEXT DEFAULT '',
+        status TEXT DEFAULT 'New',
+        quoted_price REAL DEFAULT 0,
+        admin_note TEXT DEFAULT '',
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+      )`,
+
 
   await runMigrations(adapter);
   initialized = true;
