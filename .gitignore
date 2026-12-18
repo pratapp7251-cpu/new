@@ -1,14 +1,1 @@
-node_modules/
-.env
-public/.env
-local.db
-data/*.db
-public/sync-conflicts-*.json
 
-# Environment files (keep real credentials out of Git)
-.env
-.env.*
-!.env.example
-**/.env
-**/.env.*
-!**/.env.example
