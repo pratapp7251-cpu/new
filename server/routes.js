@@ -1,5 +1,6 @@
 // server/routes.js
 const express = require('express');
+const crypto = require('crypto');
 const router = express.Router();
 const cheerio = require('cheerio');
 const {
@@ -398,6 +399,96 @@ router.delete('/products/:id', async (req, res) => {
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
+});
+
+
+const adminSessions = new Map();
+function cookies(req) {
+  const out = {};
+  String(req.headers.cookie || '').split(';').forEach(part => {
+    const i = part.indexOf('=');
+    if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+  });
+  return out;
+}
+function requireAdmin(req, res, next) {
+  const token = cookies(req).ty_admin_session;
+  if (!token || !adminSessions.has(token) || adminSessions.get(token) < Date.now()) {
+    return res.status(401).json({ error: 'Please unlock the admin panel again.' });
+  }
+  next();
+}
+router.post('/admin/login', (req, res) => {
+  if (String(req.body?.pin || '') !== String(process.env.ADMIN_PIN || 'admin1234')) {
+    return res.status(401).json({ error: 'Incorrect admin PIN.' });
+  }
+  const token = crypto.randomBytes(32).toString('hex');
+  adminSessions.set(token, Date.now() + 8 * 60 * 60 * 1000);
+  res.setHeader('Set-Cookie', 'ty_admin_session=' + token + '; HttpOnly; SameSite=Lax; Path=/; Max-Age=28800' + (process.env.NODE_ENV === 'production' ? '; Secure' : ''));
+  res.json({ success: true });
+});
+router.get('/admin/session', requireAdmin, (req, res) => res.json({ authenticated: true }));
+router.post('/admin/logout', (req, res) => {
+  const token = cookies(req).ty_admin_session;
+  if (token) adminSessions.delete(token);
+  res.setHeader('Set-Cookie', 'ty_admin_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0');
+  res.json({ success: true });
+});
+
+router.post('/enquiries', async (req, res) => {
+  try {
+    const b = req.body || {};
+    const val = x => String(x ?? '').trim();
+    const type = val(b.enquiryType) === 'missing_product' ? 'missing_product' : 'product_quote';
+    const name = val(b.productName), customer = val(b.customerName), phone = val(b.customerPhone);
+    if (!name || !customer || !phone) return res.status(400).json({ error: 'Product, name and phone are required.' });
+    const qty = Math.max(1, Math.min(100000, parseInt(b.quantity, 10) || 1));
+    const ref = val(b.referenceUrl);
+    if (ref) {
+      try { const u = new URL(ref); if (!['http:', 'https:'].includes(u.protocol)) throw new Error(); }
+      catch (_) { return res.status(400).json({ error: 'Enter a valid http or https reference URL.' }); }
+    }
+    const id = 'TYQ-' + Date.now().toString(36).toUpperCase() + '-' + crypto.randomBytes(3).toString('hex').toUpperCase();
+    const db = await getDb();
+    await db.execute({
+      sql: 'INSERT INTO enquiries (id,enquiry_type,product_id,product_name,brand,variant,quantity,reference_url,customer_name,customer_phone,customer_email,customer_location,message) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',
+      args: [id,type,val(b.productId),name,val(b.brand),val(b.variant),qty,ref,customer,phone,val(b.customerEmail),val(b.customerLocation),val(b.message)]
+    });
+    let emailSent = false;
+    if (process.env.RESEND_API_KEY && process.env.ADMIN_EMAIL && process.env.EMAIL_FROM) {
+      const textBody = ['Enquiry: '+id,'Type: '+type,'Product: '+name,'Brand: '+val(b.brand),'Quantity: '+qty,'Customer: '+customer,'Phone: '+phone,'Email: '+val(b.customerEmail),'Location: '+val(b.customerLocation),'Reference URL: '+ref,'Message: '+val(b.message)].join('\n');
+      try {
+        const mail = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + process.env.RESEND_API_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ from: process.env.EMAIL_FROM, to: [process.env.ADMIN_EMAIL], subject: 'New ToolYard enquiry ' + id, text: textBody })
+        });
+        emailSent = mail.ok;
+        if (!mail.ok) console.error('Email notification failed:', await mail.text());
+      } catch (e) { console.error('Email notification failed:', e.message); }
+    }
+    res.status(201).json({ success: true, enquiryId: id, emailSent });
+  } catch (e) { res.status(500).json({ error: 'Unable to save enquiry right now.' }); }
+});
+router.get('/admin/enquiries', requireAdmin, async (req, res) => {
+  try {
+    const db = await getDb();
+    const result = await db.execute('SELECT * FROM enquiries ORDER BY created_at DESC');
+    const cols = result.columns || [];
+    const enquiries = (result.rows || []).map(row => Array.isArray(row) ? Object.fromEntries(cols.map((col,i) => [col,row[i]])) : row);
+    res.json({ enquiries });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+router.patch('/admin/enquiries/:id', requireAdmin, async (req, res) => {
+  try {
+    const status = String(req.body?.status || 'New');
+    if (!['New','In Progress','Quoted','Closed'].includes(status)) return res.status(400).json({ error: 'Invalid status.' });
+    const price = Math.max(0, Number(req.body?.quotedPrice) || 0);
+    const note = String(req.body?.adminNote || '').slice(0,4000);
+    const db = await getDb();
+    await db.execute({ sql: 'UPDATE enquiries SET status=?, quoted_price=?, admin_note=?, updated_at=CURRENT_TIMESTAMP WHERE id=?', args: [status,price,note,req.params.id] });
+    res.json({ success: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
 module.exports = router;
