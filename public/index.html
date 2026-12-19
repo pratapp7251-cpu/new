@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <title>ToolYard — Industrial Tools, Safety &amp; Construction Supplies</title>
+  <link rel="icon" type="image/svg+xml" href="/images/toolyard-logo.svg" />
+  <link rel="apple-touch-icon" href="/images/toolyard-logo.svg" />
+  <meta name="theme-color" content="#ed171f" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="/catalogue.css" />
   <style>
@@ -37,14 +40,15 @@
       </div>
 
       <div class="order-2 sm:order-none flex items-center gap-2 sm:gap-3 shrink-0">
-        <a href="/account.html" aria-label="Customer login and orders" title="Login / My Orders" class="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 sm:py-2 rounded-md border border-gray-200 bg-white text-gray-700 hover:border-red-500 hover:text-red-600 text-xs sm:text-sm font-bold transition whitespace-nowrap">
+        <a id="accountLink" href="/account.html" aria-label="Customer login and orders" title="Login / My Orders" class="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 sm:py-2 rounded-md border border-gray-200 bg-white text-gray-700 hover:border-red-500 hover:text-red-600 text-xs sm:text-sm font-bold transition whitespace-nowrap max-w-[140px] sm:max-w-[210px]">
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="shrink-0"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg>
-          <span class="hidden sm:inline">Login / Orders</span><span class="sm:hidden">Login</span>
+          <span id="accountLabelDesktop" class="hidden sm:inline truncate">Login / Orders</span>
+          <span id="accountLabelMobile" class="sm:hidden truncate">Login</span>
         </a>
         <button type="button" onclick="toggleCartDrawer(true)"
           class="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-md bg-gray-900 hover:bg-gray-800 text-white text-xs sm:text-sm font-bold transition whitespace-nowrap">
           <span>Cart</span>
-          <span id="cartBadge" class="px-1.5 py-0.5 rounded-full bg-red-600 text-white text-[11px] font-mono">0</span>
+          <span id="cartBadge" class="ty-cart-badge px-1.5 py-0.5 rounded-full bg-red-600 text-white text-[11px] font-mono">0</span>
         </button>
       </div>
     </div>
@@ -66,35 +70,31 @@
         <div class="px-4 py-5 sm:px-10 sm:py-9 flex flex-col md:flex-row items-start md:items-center justify-between gap-5 sm:gap-6">
           <div class="space-y-2.5 max-w-xl min-w-0">
             <span class="inline-block px-2.5 py-0.5 rounded bg-amber-400 text-gray-950 font-extrabold text-[11px] uppercase tracking-wider">
-              B2B Wholesale Storefront
+              Direct Online Store • B2C
             </span>
             <h1 class="text-xl sm:text-3xl font-extrabold tracking-tight leading-tight">
-              Industrial Hand Tools, Safety Gear &amp; Construction Supplies
+              Hand Tools, Machinery, Pipes &amp; Everyday Essentials
             </h1>
             <p class="text-xs sm:text-sm text-gray-200">
-              Transparent GST pricing with Ex-GST discount calculation across Taparia, Karam, Bosch &amp; more.
+              Buy listed Taparia, Vormir &amp; Safe Dot products directly with GST-inclusive pricing, size selection, and Cash on Delivery.
             </p>
             <div class="pt-1 flex flex-wrap items-center gap-2.5">
               <a href="#allProductsSection"
                 class="px-4 py-2 rounded-md bg-red-600 hover:bg-red-700 text-white text-xs font-bold uppercase tracking-wide transition">
                 Shop All Products
               </a>
-              <button type="button" onclick="selectCategory('Safety Products')"
+              <button type="button" onclick="selectCategory('Hand Tools')"
                 class="px-4 py-2 rounded-md bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition">
-                Safety &amp; PPE
+                Browse Hand Tools
               </button>
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-2.5 sm:gap-3 w-full md:w-auto shrink-0">
-            <div class="bg-white/10 backdrop-blur-xs border border-white/15 rounded-lg p-3 sm:p-3.5 text-center">
-              <div id="heroTotalProducts" class="text-xl sm:text-2xl font-black text-amber-400">0</div>
-              <div class="text-[11px] text-gray-200 font-medium">Listed Products</div>
-            </div>
-            <div class="bg-white/10 backdrop-blur-xs border border-white/15 rounded-lg p-3 sm:p-3.5 text-center">
-              <div id="heroTotalCategories" class="text-xl sm:text-2xl font-black text-emerald-400">0</div>
-              <div class="text-[11px] text-gray-200 font-medium">Categories</div>
-            </div>
+          <div id="heroQuickShopGrid" class="grid grid-cols-2 gap-2.5 sm:gap-3 w-full md:w-[360px] lg:w-[400px] shrink-0" aria-label="Quick shop categories">
+            <div class="h-16 rounded-lg bg-white/10 border border-white/15 animate-pulse"></div>
+            <div class="h-16 rounded-lg bg-white/10 border border-white/15 animate-pulse"></div>
+            <div class="h-16 rounded-lg bg-white/10 border border-white/15 animate-pulse"></div>
+            <div class="h-16 rounded-lg bg-white/10 border border-white/15 animate-pulse"></div>
           </div>
         </div>
       </div>
@@ -228,6 +228,21 @@
     </div>
   </aside>
 
+  <!-- SELECT VARIANT DRAWER (for multi-size products) -->
+  <div id="variantBackdrop" onclick="closeVariantDrawer()" class="fixed inset-0 bg-black/50 z-40 hidden"></div>
+  <aside id="variantDrawer" class="fixed top-0 right-0 z-50 w-full max-w-md h-[100dvh] bg-white border-l border-gray-200 shadow-2xl hidden flex-col">
+    <div class="px-4 py-3.5 border-b border-gray-200 flex items-center justify-between shrink-0">
+      <h2 class="font-bold text-base text-gray-900">Select Variant</h2>
+      <button type="button" onclick="closeVariantDrawer()" aria-label="Close variant selector" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold flex items-center justify-center">✕</button>
+    </div>
+    <div id="variantDrawerBody" class="flex-1 overflow-y-auto p-4 space-y-5"></div>
+    <div id="variantDrawerFooter" class="p-4 border-t border-gray-200 bg-white shrink-0 space-y-2"></div>
+  </aside>
+
+  <!-- TOAST -->
+  <div id="storeToast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[100] hidden px-4 py-2 rounded-lg bg-gray-900 text-white text-xs font-semibold shadow-lg"></div>
+
+
   <script>
     const DEFAULT_SUBCATEGORIES = {
       'Safety Products': ['Safety Shoes', 'Safety Helmets', 'Hand Gloves', 'Reflective Jackets'],
@@ -238,6 +253,7 @@
     const STATE = {
       products: [],
       facets: [],
+      categoryImages: {},
       total: 0,
       requestId: 0,
       loading: false,
@@ -249,9 +265,34 @@
     };
 
     document.addEventListener('DOMContentLoaded', () => {
+      loadCustomerHeader();
       loadFromBackend();
       renderCartDrawer();
     });
+
+    async function loadCustomerHeader() {
+      const link = document.getElementById('accountLink');
+      const desktopLabel = document.getElementById('accountLabelDesktop');
+      const mobileLabel = document.getElementById('accountLabelMobile');
+      if (!link) return;
+      const returnPath = location.pathname + location.search + location.hash;
+      link.setAttribute('href', '/account.html?next=' + encodeURIComponent(returnPath));
+      try {
+        const res = await fetch('/api/customer/me', { credentials: 'same-origin', cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        const fullName = String(data?.customer?.name || '').trim();
+        if (!fullName) return;
+        const firstName = fullName.split(/\s+/)[0];
+        if (desktopLabel) desktopLabel.textContent = 'Hi, ' + fullName;
+        if (mobileLabel) mobileLabel.textContent = firstName;
+        link.setAttribute('href', '/account.html');
+        link.setAttribute('title', 'Signed in as ' + fullName + ' — My Account & Orders');
+        link.setAttribute('aria-label', 'Signed in as ' + fullName + '. View account and orders');
+        link.classList.remove('border-gray-200', 'bg-white', 'text-gray-700');
+        link.classList.add('border-emerald-200', 'bg-emerald-50', 'text-emerald-800');
+      } catch (_) {}
+    }
 
     async function loadFromBackend() {
       const countEl = document.getElementById('productCountLabel');
@@ -269,13 +310,11 @@
         const catData = catRes.ok ? await catRes.json() : { categories: [] };
 
         STATE.facets = Array.isArray(facetData.facets) ? facetData.facets : [];
+        STATE.categoryImages = (facetData.categoryImages && typeof facetData.categoryImages === 'object') ? facetData.categoryImages : {};
         STATE.categories = Array.isArray(catData.categories) ? catData.categories : [];
 
-        document.getElementById('heroTotalProducts').textContent = totalProductCount();
-        const distinctCats = new Set(STATE.facets.map(f => f.category));
-        document.getElementById('heroTotalCategories').textContent = distinctCats.size || STATE.categories.length;
-
         renderBrandFilter();
+        renderHeroQuickShop();
         renderCategoryStrip();
         renderSubCategoryDropdown();
         renderCategoryDiscovery();
@@ -388,21 +427,106 @@
         brands.map(b => `<option value="${escapeAttr(b)}" ${b === currentVal ? 'selected' : ''}>${escapeHtml(b)}</option>`).join('');
     }
 
+    function formatCategoryLabel(name) {
+      const s = String(name || '').trim();
+      if (s && s === s.toUpperCase() && /[A-Z]/.test(s)) {
+        return s.toLowerCase().replace(/\b([a-z])/g, m => m.toUpperCase());
+      }
+      return s;
+    }
+
+    function safeThumbUrl(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return '';
+      if ((s.startsWith('/api/images/') || s.startsWith('/images/')) && !s.includes('..')) return s;
+      try {
+        const u = new URL(s);
+        return u.protocol === 'https:' ? s : '';
+      } catch (_) {
+        return '';
+      }
+    }
+
+    const CATEGORY_CARTOON_ICONS = {
+      'electrical wires': '/images/categories/electrical-wires.jpg',
+      'hand tools': '/images/categories/hand-tools.jpg',
+      'machinery & power tools': '/images/categories/machinery-power-tools.jpg',
+      'pipes': '/images/categories/pipes.jpg',
+      'safety products': '/images/categories/safety-products.jpg',
+      'stationery items': '/images/categories/stationery-items.jpg'
+    };
+
+    function resolveCategoryIconUrl(category) {
+      const key = String(category || '').trim().toLowerCase();
+      if (CATEGORY_CARTOON_ICONS[key]) return CATEGORY_CARTOON_ICONS[key];
+      return safeThumbUrl(STATE.categoryImages[category]);
+    }
+
+    function categoryFallbackSvg() {
+      return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>';
+    }
+
+    function handleThumbImgError(img) {
+      const wrap = img && img.parentElement;
+      if (!wrap) return;
+      wrap.classList.add('is-fallback');
+      wrap.innerHTML = categoryFallbackSvg();
+    }
+
+    function categoryThumbSpan(category, label) {
+      const url = resolveCategoryIconUrl(category);
+      if (url) {
+        return '<span class="ty-nav-thumb"><img loading="lazy" referrerpolicy="no-referrer" src="'+escapeAttr(url)+'" alt="'+escapeAttr(label)+'" onerror="handleThumbImgError(this)" /></span>';
+      }
+      return '<span class="ty-nav-thumb is-fallback">'+categoryFallbackSvg()+'</span>';
+    }
+
+    function renderHeroQuickShop() {
+      const grid = document.getElementById('heroQuickShopGrid');
+      if (!grid) return;
+      const counts = {};
+      STATE.facets.forEach(f => { counts[f.category] = (counts[f.category] || 0) + Number(f.total || 0); });
+      const activeCats = Object.keys(counts).filter(c => counts[c] > 0);
+      if (!activeCats.length) {
+        grid.classList.add('hidden');
+        return;
+      }
+      grid.classList.remove('hidden');
+      const preferred = ['Hand Tools', 'MACHINERY & POWER TOOLS', 'PIPES', 'Safety Products', 'Electrical Wires', 'Stationery Items'];
+      const chosen = [];
+      preferred.forEach(name => {
+        if (chosen.length < 4 && activeCats.includes(name)) chosen.push(name);
+      });
+      activeCats
+        .sort((a, b) => (counts[b] - counts[a]) || a.localeCompare(b))
+        .forEach(name => {
+          if (chosen.length < 4 && !chosen.includes(name)) chosen.push(name);
+        });
+
+      grid.innerHTML = chosen.map(c => {
+        const label = formatCategoryLabel(c);
+        const url = resolveCategoryIconUrl(c);
+        const thumb = url
+          ? '<span class="w-11 h-11 sm:w-12 sm:h-12 shrink-0 rounded-md bg-white border border-white/20 p-0.5 flex items-center justify-center overflow-hidden"><img loading="lazy" referrerpolicy="no-referrer" src="'+escapeAttr(url)+'" alt="'+escapeAttr(label)+'" class="w-full h-full object-contain" onerror="handleThumbImgError(this)" /></span>'
+          : '<span class="w-11 h-11 sm:w-12 sm:h-12 shrink-0 rounded-md bg-white/15 text-white flex items-center justify-center">'+categoryFallbackSvg()+'</span>';
+        return '<button type="button" onclick="selectCategoryAndScroll(\''+escapeAttr(c)+'\')" class="group text-left bg-white/10 hover:bg-white/15 border border-white/15 hover:border-amber-300/70 rounded-lg p-2.5 flex items-center gap-2.5 transition duration-150 focus-visible:outline-2 focus-visible:outline-amber-400">' +
+          thumb +
+          '<span class="min-w-0 flex-1"><span class="block text-xs font-bold text-white leading-snug line-clamp-2">'+escapeHtml(label)+'</span><span class="block text-[10px] font-medium text-amber-300 group-hover:text-amber-200 mt-0.5">Shop now →</span></span>' +
+          '</button>';
+      }).join('');
+    }
+
+    function selectCategoryAndScroll(cat) {
+      selectCategory(cat);
+      document.getElementById('allProductsSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
     function renderCategoryStrip() {
       const counts = {};
       STATE.facets.forEach(f => { counts[f.category] = (counts[f.category] || 0) + Number(f.total || 0); });
-      const cats = Array.from(new Set([...STATE.categories, ...Object.keys(counts)])).filter(Boolean).sort((a,b)=>a.localeCompare(b));
-      const iconFor = name => {
-        const n = name.toLowerCase();
-        if (/safety|ppe|helmet|glove/.test(n)) return '🦺';
-        if (/construction|cement|building/.test(n)) return '🏗️';
-        if (/electrical|wire|appliance/.test(n)) return '🔌';
-        if (/measur/.test(n)) return '📏';
-        if (/storage|box|bag/.test(n)) return '🧰';
-        if (/cut/.test(n)) return '✂️';
-        if (/hand|plier|wrench|spanner|socket|screwdriver|allen|hammer|tool/.test(n)) return '🔧';
-        return '⚙️';
-      };
+      const cats = Array.from(new Set([...STATE.categories, ...Object.keys(counts)]))
+        .filter(c => c && (counts[c] || 0) > 0)
+        .sort((a,b)=>a.localeCompare(b));
       const menuFor = category => {
         const rows = STATE.facets.filter(f => f.category === category);
         const groups = new Map();
@@ -423,14 +547,15 @@
       const strip = document.getElementById('topCategoryStrip');
       strip.className = 'ty-category-nav max-w-[1440px] mx-auto px-2 sm:px-6';
       strip.innerHTML =
-        '<button type="button" class="ty-nav-all '+(STATE.selectedCategory==='ALL'?'is-active':'')+'" onclick="closeCategoryMenus(); selectCategory(\'ALL\')"><span class="ty-nav-icon">▦</span><span>All Products</span></button>' +
+        '<button type="button" class="ty-nav-all '+(STATE.selectedCategory==='ALL'?'is-active':'')+'" onclick="closeCategoryMenus(); selectCategory(\'ALL\')"><span class="ty-nav-thumb is-fallback">'+categoryFallbackSvg()+'</span><span>All Products</span></button>' +
         cats.map(c => {
           const count = counts[c] || 0;
+          const label = formatCategoryLabel(c);
           return '<div class="ty-nav-item '+(STATE.selectedCategory===c?'is-active':'')+'">'+
-            '<button type="button" class="ty-nav-trigger" aria-haspopup="true" aria-expanded="false" onclick="toggleCategoryMenu(this, event)"><span class="ty-nav-icon">'+iconFor(c)+'</span><span>'+escapeHtml(c)+'</span><span class="ty-nav-chevron">⌄</span></button>'+
-            '<div class="ty-mega-menu"><div class="ty-mega-top"><div><small>EXPLORE CATEGORY</small><strong>'+escapeHtml(c)+'</strong></div><span class="ty-mega-top-meta"><span>'+count.toLocaleString('en-IN')+' products</span><button type="button" class="ty-mega-close" aria-label="Close menu" onclick="closeCategoryMenus()">✕</button></span></div>'+
+            '<button type="button" class="ty-nav-trigger" aria-haspopup="true" aria-expanded="false" onclick="toggleCategoryMenu(this, event)">'+categoryThumbSpan(c, label)+'<span>'+escapeHtml(label)+'</span><span class="ty-nav-chevron">⌄</span></button>'+
+            '<div class="ty-mega-menu"><div class="ty-mega-top"><div><small>EXPLORE CATEGORY</small><strong>'+escapeHtml(label)+'</strong></div><span class="ty-mega-top-meta"><span>'+count.toLocaleString('en-IN')+' products</span><button type="button" class="ty-mega-close" aria-label="Close menu" onclick="closeCategoryMenus()">✕</button></span></div>'+
             '<div class="ty-mega-grid">'+menuFor(c)+'</div>'+
-            '<button type="button" class="ty-mega-viewall" onclick="closeCategoryMenus(); selectCategory(\''+escapeAttr(c)+'\')">View all '+escapeHtml(c)+' products →</button></div></div>';
+            '<button type="button" class="ty-mega-viewall" onclick="closeCategoryMenus(); selectCategory(\''+escapeAttr(c)+'\')">View all '+escapeHtml(label)+' products →</button></div></div>';
         }).join('');
     }
 
@@ -478,14 +603,18 @@
       const counts = {};
       STATE.facets.forEach(f => { counts[f.category] = (counts[f.category] || 0) + Number(f.total || 0); });
       const categories = Object.entries(counts).filter(([, count]) => count > 0).sort((a, b) => b[1] - a[1]).slice(0, 8);
-      const symbols = ['🔧', '🦺', '🏗️', '🧰', '⚙️', '🔩', '🛠️', '📦'];
       if (!categories.length) { container.innerHTML = '<p class="ty-category-loading">Categories will appear here when products are available.</p>'; return; }
-      container.innerHTML = categories.map(([name, count], index) =>
-        '<button type="button" class="ty-category-tile" onclick="selectCategory(\'' + escapeAttr(name) + '\')">' +
-          '<span class="ty-category-icon" aria-hidden="true">' + symbols[index % symbols.length] + '</span>' +
-          '<span class="ty-category-copy"><strong>' + escapeHtml(name) + '</strong><small>' + count.toLocaleString('en-IN') + ' products</small></span>' +
-          '<span class="ty-category-arrow" aria-hidden="true">→</span></button>'
-      ).join('');
+      container.innerHTML = categories.map(([name, count]) => {
+        const label = formatCategoryLabel(name);
+        const url = resolveCategoryIconUrl(name);
+        const iconHtml = url
+          ? '<span class="ty-category-icon"><img loading="lazy" referrerpolicy="no-referrer" src="' + escapeAttr(url) + '" alt="' + escapeAttr(label) + '" onerror="handleThumbImgError(this)" /></span>'
+          : '<span class="ty-category-icon is-fallback" aria-hidden="true">' + categoryFallbackSvg() + '</span>';
+        return '<button type="button" class="ty-category-tile" onclick="selectCategoryAndScroll(\'' + escapeAttr(name) + '\')">' +
+          iconHtml +
+          '<span class="ty-category-copy"><strong>' + escapeHtml(label) + '</strong><small>' + count.toLocaleString('en-IN') + ' products</small></span>' +
+          '<span class="ty-category-arrow" aria-hidden="true">→</span></button>';
+      }).join('');
     }
 
     function renderSubCategoryDropdown() {
@@ -696,18 +825,19 @@
           const detailUrl = `/product.html?id=${encodeURIComponent(p.id)}`;
           const brandName = p.brand || 'Taparia';
 
-          const options = variants.map((v, idx) => {
-            const vp = computeVariantPricing(p, v);
-            const extra = [v.opening, v.finish].filter(Boolean).join('/');
-            const label = extra ? `${v.size} (${extra})` : v.size;
-            return `<option value="${idx}">${escapeHtml(label)} — ${formatINR(vp.shownRate)}</option>`;
-          }).join('');
-
           const imgBlock = p.image
             ? `<img loading="lazy" src="${escapeAttr(p.image)}" alt="${escapeAttr(p.name)}" class="w-full h-full object-contain p-3 group-hover:scale-105 transition-transform duration-200" />`
-            : `<div class="w-full h-full flex flex-col items-center justify-center text-gray-400 text-xs bg-gray-50">
-                 <span>No Image</span>
-               </div>`;
+            : `<div class="w-full h-full flex flex-col items-center justify-center text-gray-400 text-xs bg-gray-50"><span>No Image</span></div>`;
+
+          const multiVariant = variants.length > 1;
+          const cardSizeHtml = multiVariant
+            ? `<button type="button" onclick="openVariantDrawer('${escapeAttr(p.id)}', 'cart')" class="w-full text-left px-2 py-1 rounded border border-dashed border-gray-300 hover:border-red-400 hover:bg-red-50/40 text-[11px] font-medium text-gray-700 flex items-center justify-between gap-1 transition">
+                 <span class="truncate">${variants.length} sizes available</span>
+                 <span class="text-red-600 font-bold shrink-0">Select ›</span>
+               </button>`
+            : `<div class="text-[11px] text-gray-500 truncate">Size: <span class="font-medium text-gray-700">${escapeHtml(v0.size)}</span></div>`;
+
+          const cartSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>`;
 
           return `
             <article class="min-w-0 bg-white border border-gray-200 hover:border-red-400 hover:shadow-md rounded-lg overflow-hidden flex flex-col justify-between transition group">
@@ -737,13 +867,7 @@
                     </h3>
                   </a>
 
-                  ${variants.length > 1
-                    ? `<select id="var-${escapeAttr(p.id)}" onchange="onVariantChange('${escapeAttr(p.id)}', this.value)"
-                        class="w-full min-w-0 max-w-full px-1.5 sm:px-2 py-1 border border-gray-200 rounded text-[11px] font-medium text-gray-700 bg-gray-50 focus:outline-none focus:border-red-500">
-                        ${options}
-                      </select>`
-                    : `<div class="text-[11px] text-gray-500 truncate">Size: <span class="font-medium text-gray-700">${escapeHtml(v0.size)}</span></div>`
-                  }
+                  ${cardSizeHtml}
                 </div>
               </div>
 
@@ -754,7 +878,17 @@
 
                 ${isOutOfStock
                   ? `<a href="${detailUrl}" class="block w-full py-2 rounded-md bg-amber-500 hover:bg-amber-600 text-center text-slate-950 text-[11px] sm:text-xs font-bold uppercase tracking-wide transition">Request a Quote</a>`
-                  : `<button type="button" onclick="addToCart('${escapeAttr(p.id)}')" class="w-full py-2 rounded-md bg-red-600 hover:bg-red-700 text-white text-[11px] sm:text-xs font-bold uppercase tracking-wide transition">Add to Cart</button>`}
+                  : `<div class="flex items-center gap-1.5 sm:gap-2">
+                       <button type="button" onclick="handleCardAction('${escapeAttr(p.id)}', 'cart')"
+                         title="Add to Cart" aria-label="Add ${escapeAttr(p.name)} to cart"
+                         class="h-9 w-9 sm:w-10 shrink-0 rounded-md border border-red-600 text-red-600 hover:bg-red-50 flex items-center justify-center transition">
+                         ${cartSvg}
+                       </button>
+                       <button type="button" onclick="handleCardAction('${escapeAttr(p.id)}', 'buy')"
+                         class="flex-1 min-w-0 h-9 rounded-md bg-red-600 hover:bg-red-700 text-white text-[11px] sm:text-xs font-extrabold uppercase tracking-wide transition whitespace-nowrap">
+                         Buy Now
+                       </button>
+                     </div>`}
               </div>
             </article>
           `;
@@ -768,54 +902,210 @@
       }
     }
 
-    function onVariantChange(productId, idx) {
-      const prod = STATE.products.find(x => x.id === productId);
-      if (!prod || !prod.variants || !prod.variants[idx]) return;
-      const v = prod.variants[idx];
+    function showStoreToast(msg) {
+      const el = document.getElementById('storeToast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function buildCartItem(prod, v, qty = 1) {
       const pricing = computeVariantPricing(prod, v);
+      return {
+        key: `${prod.id}__${v.size || 'Standard'}__${v.sku || prod.id}`,
+        id: prod.id,
+        name: prod.name,
+        brand: prod.brand || 'Taparia',
+        image: prod.image || '',
+        size: v.size || 'Standard',
+        sku: v.sku || '',
+        mrp: pricing.shownMrp,
+        exGst: pricing.exGst,
+        gstPct: pricing.gstPct,
+        discPct: pricing.discPct,
+        unitPrice: pricing.shownRate,
+        gstTag: pricing.gstTag,
+        qty: Math.max(1, Number(qty) || 1),
+        selected: true
+      };
+    }
 
-      const priceEl = document.getElementById(`price-${productId}`);
-      if (priceEl) priceEl.innerHTML = renderPriceHtml(pricing);
+    function upsertCartItem(item) {
+      const found = STATE.cart.find(existing => existing.key === item.key);
+      if (found) {
+        found.qty += item.qty;
+        found.selected = true;
+        found.image = found.image || item.image;
+        found.mrp = item.mrp;
+        found.exGst = item.exGst;
+        found.gstPct = item.gstPct;
+        found.discPct = item.discPct;
+        found.unitPrice = item.unitPrice;
+      } else {
+        STATE.cart.push(item);
+      }
+      localStorage.setItem('ty_store_cart', JSON.stringify(STATE.cart));
+      renderCartDrawer();
+    }
 
-      const discEl = document.getElementById(`disc-${productId}`);
-      if (discEl) {
-        if (pricing.discPct > 0) {
-          discEl.className = 'absolute top-1.5 right-1.5 sm:top-2 sm:right-2 whitespace-nowrap px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9px] sm:text-[10px] font-extrabold';
-          discEl.textContent = `${pricing.discPct}% OFF`;
-        } else {
-          discEl.className = 'hidden';
-        }
+    function handleCardAction(productId, mode = 'cart') {
+      const prod = STATE.products.find(x => x.id === productId);
+      if (!prod) return;
+      const variants = Array.isArray(prod.variants) && prod.variants.length
+        ? prod.variants
+        : [{ size: 'Standard', sku: prod.id, price: 0, stock: 'In Stock' }];
+
+      if (variants.length > 1) {
+        openVariantDrawer(productId, mode);
+        return;
+      }
+
+      const item = buildCartItem(prod, variants[0], 1);
+      upsertCartItem(item);
+      if (mode === 'buy') {
+        window.location.href = '/checkout.html';
+      } else {
+        showStoreToast('Added to cart');
+        toggleCartDrawer(true);
       }
     }
 
-    function addToCart(productId) {
+    let VARIANT_DRAWER_STATE = { productId: null, selectedIdx: 0, qty: 1, mode: 'cart' };
+
+    function openVariantDrawer(productId, mode = 'cart') {
       const prod = STATE.products.find(x => x.id === productId);
       if (!prod) return;
-      const sel = document.getElementById(`var-${productId}`);
-      const idx = sel ? Number(sel.value) : 0;
-      const v = (prod.variants && prod.variants[idx]) || { size: 'Standard', sku: prod.id, price: 0 };
-      const pricing = computeVariantPricing(prod, v);
-      const key = `${prod.id}__${v.size}__${v.sku}`;
+      VARIANT_DRAWER_STATE = { productId, selectedIdx: 0, qty: 1, mode };
+      renderVariantDrawer();
+      document.getElementById('variantBackdrop').classList.remove('hidden');
+      const drawer = document.getElementById('variantDrawer');
+      drawer.classList.remove('hidden');
+      drawer.classList.add('flex');
+    }
 
-      const found = STATE.cart.find(item => item.key === key);
-      if (found) {
-        found.qty += 1;
-      } else {
-        STATE.cart.push({
-          key,
-          name: prod.name,
-          brand: prod.brand || 'Taparia',
-          size: v.size,
-          sku: v.sku,
-          unitPrice: pricing.shownRate,
-          gstTag: pricing.gstTag,
-          qty: 1
-        });
+    function closeVariantDrawer() {
+      document.getElementById('variantBackdrop')?.classList.add('hidden');
+      const drawer = document.getElementById('variantDrawer');
+      if (drawer) {
+        drawer.classList.add('hidden');
+        drawer.classList.remove('flex');
       }
+    }
 
-      localStorage.setItem('ty_store_cart', JSON.stringify(STATE.cart));
-      renderCartDrawer();
-      toggleCartDrawer(true);
+    function pickDrawerVariant(idx) {
+      VARIANT_DRAWER_STATE.selectedIdx = idx;
+      renderVariantDrawer();
+    }
+
+    function stepDrawerQty(delta) {
+      VARIANT_DRAWER_STATE.qty = Math.max(1, VARIANT_DRAWER_STATE.qty + delta);
+      renderVariantDrawer();
+    }
+
+    function confirmDrawerAction(actionMode) {
+      const prod = STATE.products.find(x => x.id === VARIANT_DRAWER_STATE.productId);
+      if (!prod) return;
+      const variants = Array.isArray(prod.variants) && prod.variants.length
+        ? prod.variants
+        : [{ size: 'Standard', sku: prod.id, price: 0, stock: 'In Stock' }];
+      const v = variants[VARIANT_DRAWER_STATE.selectedIdx] || variants[0];
+      if (/out\s*of\s*stock|unavailable|\b0\b/i.test(String(v.stock || ''))) {
+        window.location.href = `/product.html?id=${encodeURIComponent(prod.id)}`;
+        return;
+      }
+      upsertCartItem(buildCartItem(prod, v, VARIANT_DRAWER_STATE.qty));
+      closeVariantDrawer();
+      if (actionMode === 'buy') {
+        window.location.href = '/checkout.html';
+      } else {
+        showStoreToast(`Added ${v.size} to cart`);
+        toggleCartDrawer(true);
+      }
+    }
+
+    function renderVariantDrawer() {
+      const prod = STATE.products.find(x => x.id === VARIANT_DRAWER_STATE.productId);
+      if (!prod) return;
+      const variants = Array.isArray(prod.variants) && prod.variants.length
+        ? prod.variants
+        : [{ size: 'Standard', sku: prod.id, price: 0, stock: 'In Stock' }];
+      const idx = Math.min(VARIANT_DRAWER_STATE.selectedIdx, variants.length - 1);
+      const v = variants[idx];
+      const pricing = computeVariantPricing(prod, v);
+      const isOut = /out\s*of\s*stock|unavailable|\b0\b/i.test(String(v.stock || ''));
+      const distinctOpenings = new Set(variants.map(x => String(x.opening || '').trim()).filter(Boolean));
+      const distinctFinishes = new Set(variants.map(x => String(x.finish || '').trim()).filter(Boolean));
+      const hasDisc = pricing.discPct > 0 && pricing.shownMrp > pricing.shownRate;
+
+      const pills = variants.map((item, i) => {
+        const extras = [];
+        if (distinctOpenings.size > 1 && item.opening) extras.push(String(item.opening).trim());
+        if (distinctFinishes.size > 1 && item.finish) extras.push(String(item.finish).trim());
+        const label = extras.length ? `${item.size} (${extras.join(' · ')})` : (item.size || 'Standard');
+        const active = i === idx;
+        return `<button type="button" onclick="pickDrawerVariant(${i})"
+          class="px-3 py-2 rounded-md border text-xs transition ${
+            active
+              ? 'border-red-600 bg-red-50 text-red-700 font-bold'
+              : 'border-gray-300 bg-white text-gray-700 hover:border-red-400 font-medium'
+          }">
+          ${escapeHtml(label)}
+        </button>`;
+      }).join('');
+
+      document.getElementById('variantDrawerBody').innerHTML = `
+        <div class="flex items-start gap-3.5 pb-4 border-b border-gray-200">
+          ${prod.image
+            ? `<img src="${escapeAttr(prod.image)}" alt="${escapeAttr(prod.name)}" class="w-20 h-20 object-contain border border-gray-200 rounded-md p-1.5 bg-white shrink-0" />`
+            : `<div class="w-20 h-20 border border-gray-200 rounded-md bg-gray-50 text-[10px] text-gray-400 flex items-center justify-center shrink-0">No Image</div>`}
+          <div class="min-w-0 flex-1 space-y-1">
+            <div class="text-sm font-bold text-gray-900 leading-snug break-words">${escapeHtml(prod.name)}</div>
+            <div class="text-xs text-gray-500">${escapeHtml(prod.brand || 'Taparia')}${v.sku ? ` • <span class="font-mono">${escapeHtml(v.sku)}</span>` : ''}</div>
+            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 pt-0.5">
+              <span class="text-lg font-extrabold text-gray-900">${formatINR(pricing.shownRate)}</span>
+              ${hasDisc ? `<span class="text-xs line-through text-gray-400 font-mono">${formatINR(pricing.shownMrp)}</span><span class="text-xs font-extrabold text-emerald-600">${pricing.discPct}% OFF</span>` : ''}
+            </div>
+            <div class="text-[11px] text-gray-500">${escapeHtml(pricing.gstTag)} • <span class="${isOut ? 'text-amber-600 font-semibold' : 'text-emerald-600 font-semibold'}">${escapeHtml(v.stock || 'In Stock')}</span></div>
+          </div>
+        </div>
+
+        <div class="space-y-2.5">
+          <div class="text-sm font-bold text-gray-900">Select Size / Variant</div>
+          <div class="flex flex-wrap gap-2">${pills}</div>
+        </div>
+
+        ${!isOut ? `
+          <div class="flex items-center justify-between pt-2 border-t border-gray-100">
+            <span class="text-sm font-semibold text-gray-800">Quantity</span>
+            <div class="flex items-center border border-gray-300 rounded-md overflow-hidden bg-white">
+              <button type="button" onclick="stepDrawerQty(-1)" class="w-9 h-9 bg-sky-50 hover:bg-sky-100 text-sky-700 font-bold text-base">−</button>
+              <span class="w-10 text-center text-sm font-bold font-mono">${VARIANT_DRAWER_STATE.qty}</span>
+              <button type="button" onclick="stepDrawerQty(1)" class="w-9 h-9 bg-sky-50 hover:bg-sky-100 text-sky-700 font-bold text-base">+</button>
+            </div>
+          </div>
+        ` : ''}
+      `;
+
+      const footer = document.getElementById('variantDrawerFooter');
+      if (isOut) {
+        footer.innerHTML = `<a href="/product.html?id=${encodeURIComponent(prod.id)}" class="block w-full py-3 rounded-md bg-amber-500 hover:bg-amber-600 text-center text-slate-950 text-xs font-extrabold uppercase tracking-wide">Request a Quote</a>`;
+      } else {
+        const lineTotal = formatINR(pricing.shownRate * VARIANT_DRAWER_STATE.qty);
+        footer.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <button type="button" onclick="confirmDrawerAction('cart')"
+              class="flex-1 py-3 px-3 rounded-md border-2 border-red-600 text-red-600 hover:bg-red-50 text-xs font-extrabold uppercase tracking-wide transition">
+              Add to Cart
+            </button>
+            <button type="button" onclick="confirmDrawerAction('buy')"
+              class="flex-1 py-3 px-3 rounded-md bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold uppercase tracking-wide transition">
+              ${VARIANT_DRAWER_STATE.mode === 'buy' ? 'Continue • ' + lineTotal : 'Buy Now'}
+            </button>
+          </div>
+        `;
+      }
     }
 
     function cartSubtotal() {
@@ -823,14 +1113,31 @@
     }
 
     function goToCheckout() {
-      if (!STATE.cart.length) { alert('Your cart is empty.'); return; }
+      if (!STATE.cart.length) { showStoreToast('Your cart is empty.'); return; }
       localStorage.setItem('ty_store_cart', JSON.stringify(STATE.cart));
       window.location.href = '/checkout.html';
     }
 
+    let lastCartBadgeQty = null;
+
+    function pulseCartBadge() {
+      const badge = document.getElementById('cartBadge');
+      if (!badge) return;
+      badge.classList.remove('is-bump');
+      void badge.offsetWidth;
+      badge.classList.add('is-bump');
+      clearTimeout(badge._bumpTimer);
+      badge._bumpTimer = setTimeout(() => badge.classList.remove('is-bump'), 360);
+    }
+
     function renderCartDrawer() {
       const totalQty = STATE.cart.reduce((s, i) => s + i.qty, 0);
-      document.getElementById('cartBadge').textContent = totalQty;
+      const badge = document.getElementById('cartBadge');
+      badge.textContent = totalQty;
+      if (lastCartBadgeQty !== null && totalQty !== lastCartBadgeQty) {
+        pulseCartBadge();
+      }
+      lastCartBadgeQty = totalQty;
 
       const box = document.getElementById('cartItemsContainer');
       const totalEl = document.getElementById('cartTotalDisplay');

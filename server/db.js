@@ -71,6 +71,13 @@ function saveLocalDb(db) {
 
 async function runMigrations(adapter) {
   try { await adapter.execute(`ALTER TABLE orders ADD COLUMN customer_id TEXT DEFAULT ''`); } catch (_) {}
+  for (const colDef of [
+    `address TEXT DEFAULT ''`,
+    `city TEXT DEFAULT ''`,
+    `pincode TEXT DEFAULT ''`,
+  ]) {
+    try { await adapter.execute(`ALTER TABLE customers ADD COLUMN ${colDef}`); } catch (_) {}
+  }
   const productCols = [
     `sub_category TEXT DEFAULT ''`,
     `type_name TEXT DEFAULT ''`,
@@ -158,6 +165,9 @@ async function initSchema(adapter) {
         phone TEXT NOT NULL UNIQUE,
         email TEXT NOT NULL UNIQUE,
         password_hash TEXT NOT NULL,
+        address TEXT DEFAULT '',
+        city TEXT DEFAULT '',
+        pincode TEXT DEFAULT '',
         created_at TEXT DEFAULT CURRENT_TIMESTAMP
       )`,
       `CREATE TABLE IF NOT EXISTS orders (

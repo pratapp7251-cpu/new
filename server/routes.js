@@ -7,6 +7,7 @@ const {
   getAllSortedProducts,
   countProducts,
   getFacets,
+  getCategoryImages,
   getSearchSuggestions,
   createProduct,
   deleteProduct,
@@ -351,7 +352,11 @@ router.get('/products/:id/related', async (req, res) => {
 
 router.get('/facets', async (req, res) => {
   try {
-    res.json({ facets: await getFacets() });
+    const [facets, categoryImages] = await Promise.all([
+      getFacets(),
+      getCategoryImages(),
+    ]);
+    res.json({ facets, categoryImages });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -437,46 +442,99 @@ router.post('/admin/logout', (req, res) => {
 
 
 const customerSessions = new Map();
+function isHttpsRequest(req) {
+  const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  return Boolean(req.secure || proto === 'https');
+}
+function verifySameOrigin(req, res, next) {
+  const origin = req.headers.origin;
+  if (!origin) return next();
+  try {
+    const originHost = new URL(origin).host.toLowerCase();
+    const expectedHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase();
+    if (expectedHost && originHost !== expectedHost) {
+      return res.status(403).json({ error: 'Invalid request origin.' });
+    }
+  } catch (_) {
+    return res.status(403).json({ error: 'Invalid request origin.' });
+  }
+  next();
+}
 function customerFromRequest(req) {
   const token = cookies(req).ty_customer_session;
   const session = token && customerSessions.get(token);
   if (!session || session.expires < Date.now()) return null;
   return session.customerId;
 }
-function setCustomerCookie(res, token, maxAge=604800) {
-  res.setHeader('Set-Cookie', 'ty_customer_session='+token+'; HttpOnly; SameSite=Lax; Path=/; Max-Age='+maxAge+(process.env.NODE_ENV==='production'?'; Secure':''));
+function setCustomerCookie(req, res, token, maxAge = 604800) {
+  const attrs = isHttpsRequest(req)
+    ? 'HttpOnly; Secure; SameSite=None; Partitioned; Path=/; Max-Age=' + maxAge
+    : 'HttpOnly; SameSite=Lax; Path=/; Max-Age=' + maxAge;
+  res.setHeader('Set-Cookie', 'ty_customer_session=' + token + '; ' + attrs);
 }
 function rowObject(result) {
   const cols=result.columns||[];
   return (result.rows||[]).map(row=>Array.isArray(row)?Object.fromEntries(cols.map((col,i)=>[col,row[i]])):row);
 }
-router.post('/customer/register', async (req,res) => {
+function sanitizeAddressFields(body) {
+  const address = String(body?.address ?? '').trim().slice(0, 500);
+  const city = String(body?.city ?? '').trim().slice(0, 100);
+  const pincode = String(body?.pincode ?? '').trim();
+  if (pincode && !/^[0-9]{6}$/.test(pincode)) {
+    return { error: 'Enter a valid 6-digit PIN code or leave it blank.' };
+  }
+  return { address, city, pincode };
+}
+router.post('/customer/register', verifySameOrigin, async (req,res) => {
   try {
-    const name=String(req.body?.name||'').trim(), phone=String(req.body?.phone||'').replace(/\D/g,''), email=String(req.body?.email||'').trim().toLowerCase(), password=String(req.body?.password||'');
+    const name=String(req.body?.name||'').trim().slice(0,120), phone=String(req.body?.phone||'').replace(/\D/g,''), email=String(req.body?.email||'').trim().toLowerCase(), password=String(req.body?.password||'');
     if(!name || !/^[6-9]\d{9}$/.test(phone) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length<8) return res.status(400).json({error:'Enter your name, valid 10-digit Indian mobile, email and password (at least 8 characters).'});
+    const addr = sanitizeAddressFields(req.body);
+    if (addr.error) return res.status(400).json({ error: addr.error });
     const db=await getDb(); const salt=crypto.randomBytes(16).toString('hex'); const hash=crypto.scryptSync(password,salt,64).toString('hex'); const id='C-'+crypto.randomBytes(12).toString('hex');
-    await db.execute({sql:'INSERT INTO customers (id,name,phone,email,password_hash) VALUES (?,?,?,?,?)',args:[id,name,phone,email,salt+':'+hash]});
-    const token=crypto.randomBytes(32).toString('hex'); customerSessions.set(token,{customerId:id,expires:Date.now()+7*86400000}); setCustomerCookie(res,token);
-    res.status(201).json({success:true,customer:{name,phone,email}});
+    await db.execute({sql:'INSERT INTO customers (id,name,phone,email,password_hash,address,city,pincode) VALUES (?,?,?,?,?,?,?,?)',args:[id,name,phone,email,salt+':'+hash,addr.address,addr.city,addr.pincode]});
+    const token=crypto.randomBytes(32).toString('hex'); customerSessions.set(token,{customerId:id,expires:Date.now()+7*86400000}); setCustomerCookie(req,res,token);
+    res.status(201).json({success:true,customer:{name,phone,email,address:addr.address,city:addr.city,pincode:addr.pincode}});
   } catch(e) { res.status(409).json({error:'This mobile number or email is already registered.'}); }
 });
-router.post('/customer/login', async (req,res) => {
+router.post('/customer/login', verifySameOrigin, async (req,res) => {
   try {
     const identifier=String(req.body?.identifier||'').trim().toLowerCase(), password=String(req.body?.password||'');
-    const db=await getDb(); const result=await db.execute({sql:'SELECT id,name,phone,email,password_hash FROM customers WHERE lower(email)=? OR phone=? LIMIT 1',args:[identifier,identifier.replace(/\D/g,'')]});
+    const digits = identifier.replace(/\D/g,'');
+    const db=await getDb();
+    const result = digits.length >= 10 && !identifier.includes('@')
+      ? await db.execute({sql:'SELECT id,name,phone,email,address,city,pincode,password_hash FROM customers WHERE phone=? LIMIT 1',args:[digits.slice(-10)]})
+      : await db.execute({sql:'SELECT id,name,phone,email,address,city,pincode,password_hash FROM customers WHERE lower(email)=? LIMIT 1',args:[identifier]});
     const customer=rowObject(result)[0]; if(!customer) return res.status(401).json({error:'Invalid login details.'});
     const [salt,stored]=String(customer.password_hash).split(':'); const actual=crypto.scryptSync(password,salt,64).toString('hex');
     if(!stored || !crypto.timingSafeEqual(Buffer.from(stored,'hex'),Buffer.from(actual,'hex'))) return res.status(401).json({error:'Invalid login details.'});
-    const token=crypto.randomBytes(32).toString('hex'); customerSessions.set(token,{customerId:customer.id,expires:Date.now()+7*86400000}); setCustomerCookie(res,token);
-    res.json({success:true,customer:{name:customer.name,phone:customer.phone,email:customer.email}});
+    const token=crypto.randomBytes(32).toString('hex'); customerSessions.set(token,{customerId:customer.id,expires:Date.now()+7*86400000}); setCustomerCookie(req,res,token);
+    res.json({success:true,customer:{name:customer.name,phone:customer.phone,email:customer.email,address:customer.address||'',city:customer.city||'',pincode:customer.pincode||''}});
   } catch(e) { res.status(500).json({error:'Unable to sign in.'}); }
 });
 router.get('/customer/me', async (req,res) => {
   const id=customerFromRequest(req); if(!id) return res.status(401).json({error:'Please sign in.'});
-  const db=await getDb(); const result=await db.execute({sql:'SELECT name,phone,email FROM customers WHERE id=?',args:[id]}); const customer=rowObject(result)[0];
-  if(!customer) return res.status(401).json({error:'Please sign in.'}); res.json({customer});
+  const db=await getDb(); const result=await db.execute({sql:'SELECT name,phone,email,address,city,pincode FROM customers WHERE id=?',args:[id]}); const customer=rowObject(result)[0];
+  if(!customer) return res.status(401).json({error:'Please sign in.'});
+  res.set('Cache-Control', 'no-store');
+  res.json({customer:{name:customer.name,phone:customer.phone,email:customer.email,address:customer.address||'',city:customer.city||'',pincode:customer.pincode||''}});
 });
-router.post('/customer/logout',(req,res)=>{const token=cookies(req).ty_customer_session;if(token)customerSessions.delete(token);setCustomerCookie(res,'',0);res.json({success:true});});
+router.patch('/customer/profile', verifySameOrigin, async (req,res) => {
+  const id=customerFromRequest(req); if(!id) return res.status(401).json({error:'Please sign in.'});
+  try {
+    const name=String(req.body?.name||'').trim().slice(0,120);
+    if(!name) return res.status(400).json({error:'Please enter your full name.'});
+    const addr = sanitizeAddressFields(req.body);
+    if (addr.error) return res.status(400).json({ error: addr.error });
+    const db=await getDb();
+    await db.execute({sql:'UPDATE customers SET name=?, address=?, city=?, pincode=? WHERE id=?',args:[name,addr.address,addr.city,addr.pincode,id]});
+    const result=await db.execute({sql:'SELECT name,phone,email,address,city,pincode FROM customers WHERE id=?',args:[id]});
+    const customer=rowObject(result)[0];
+    if(!customer) return res.status(401).json({error:'Please sign in.'});
+    res.json({success:true,customer:{name:customer.name,phone:customer.phone,email:customer.email,address:customer.address||'',city:customer.city||'',pincode:customer.pincode||''}});
+  } catch(e) { res.status(500).json({error:'Unable to save your details right now.'}); }
+});
+router.post('/customer/logout', verifySameOrigin, (req,res)=>{const token=cookies(req).ty_customer_session;if(token)customerSessions.delete(token);setCustomerCookie(req,res,'',0);res.json({success:true});});
 router.get('/customer/orders',async(req,res)=>{
   const id=customerFromRequest(req);if(!id)return res.status(401).json({error:'Please sign in.'});
   const db=await getDb();const result=await db.execute({sql:'SELECT id,items_json,subtotal,shipping,total,payment_method,status,created_at FROM orders WHERE customer_id=? ORDER BY created_at DESC',args:[id]});
@@ -492,26 +550,44 @@ router.patch('/admin/orders/:id',requireAdmin,async(req,res)=>{
   const db=await getDb();await db.execute({sql:'UPDATE orders SET status=? WHERE id=?',args:[status,req.params.id]});res.json({success:true});
 });
 
-router.post('/orders', async (req, res) => {
+router.post('/orders', verifySameOrigin, async (req, res) => {
   try {
     const b = req.body || {};
-    const clean = value => String(value ?? '').trim();
-    const customerName = clean(b.customerName);
-    const phone = clean(b.phone);
-    const email = clean(b.email);
-    const address = clean(b.address);
-    const city = clean(b.city);
-    const pincode = clean(b.pincode);
-    if (!customerName || !phone || !address || !city || !/^[0-9]{6}$/.test(pincode)) {
+    const clean = (value, max = 500) => String(value ?? '').trim().slice(0, max);
+    const customerName = clean(b.customerName, 120);
+    const phone = clean(b.phone, 20);
+    const alternatePhone = clean(b.alternatePhone, 20);
+    const email = clean(b.email, 160);
+    const streetAddress = clean(b.address, 400);
+    const landmark = clean(b.landmark, 150);
+    const city = clean(b.city, 100);
+    const state = clean(b.state, 100);
+    const pincode = clean(b.pincode, 10);
+    const deliveryType = clean(b.deliveryType, 40) === 'express' ? 'Express Dispatch (COD)' : 'Regular Delivery (COD)';
+    const gstin = clean(b.gstin, 20).toUpperCase();
+    const companyName = clean(b.companyName, 150);
+
+    if (!customerName || !phone || !streetAddress || !city || !/^[0-9]{6}$/.test(pincode)) {
       return res.status(400).json({ error: 'Please enter your name, phone, full address, city and valid 6-digit PIN code.' });
+    }
+    if (gstin && !/^[0-9A-Z]{15}$/.test(gstin)) {
+      return res.status(400).json({ error: 'Enter a valid 15-character GSTIN or uncheck GST Invoice.' });
     }
     if (!Array.isArray(b.items) || !b.items.length || b.items.length > 100) return res.status(400).json({ error: 'Your cart is empty or invalid.' });
     const items = b.items.map(item => ({
-      name: clean(item.name).slice(0, 200), brand: clean(item.brand).slice(0, 100),
-      size: clean(item.size).slice(0, 100), sku: clean(item.sku).slice(0, 100),
+      name: clean(item.name, 200), brand: clean(item.brand, 100),
+      size: clean(item.size, 100), sku: clean(item.sku, 100),
       unitPrice: Math.max(0, Number(item.unitPrice) || 0), qty: Math.max(1, Math.min(999, parseInt(item.qty, 10) || 1))
     }));
     if (items.some(item => !item.name || item.unitPrice <= 0)) return res.status(400).json({ error: 'One or more cart items are invalid.' });
+
+    const addressParts = [streetAddress];
+    if (landmark) addressParts.push('Landmark: ' + landmark);
+    if (state) addressParts.push(state);
+    if (alternatePhone) addressParts.push('Alt Phone: ' + alternatePhone);
+    if (gstin) addressParts.push('GSTIN: ' + gstin + (companyName ? ' (' + companyName + ')' : ''));
+    const fullAddress = addressParts.join(', ');
+
     const subtotal = Number(items.reduce((sum, item) => sum + item.unitPrice * item.qty, 0).toFixed(2));
     const shipping = subtotal < 500 ? 50 : 0;
     const total = Number((subtotal + shipping).toFixed(2));
@@ -519,9 +595,9 @@ router.post('/orders', async (req, res) => {
     const db = await getDb();
     await db.execute({
       sql: 'INSERT INTO orders (id,customer_name,phone,email,address,city,pincode,items_json,subtotal,shipping,total,payment_method,status,customer_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-      args: [id, customerName, phone, email, address, city, pincode, JSON.stringify(items), subtotal, shipping, total, 'COD', 'New', customerFromRequest(req) || '']
+      args: [id, customerName, phone, email, fullAddress, city, pincode, JSON.stringify(items), subtotal, shipping, total, deliveryType, 'New', customerFromRequest(req) || '']
     });
-    res.status(201).json({ success: true, orderId: id, subtotal, shipping, total, paymentMethod: 'COD' });
+    res.status(201).json({ success: true, orderId: id, subtotal, shipping, total, paymentMethod: deliveryType });
   } catch (err) {
     console.error('Order creation failed:', err);
     res.status(500).json({ error: 'Unable to place your order right now. Please try again.' });

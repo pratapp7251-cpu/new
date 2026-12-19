@@ -1,7 +1,340 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>My Account | ToolYard</title><script src="https://cdn.tailwindcss.com"></script></head><body class="bg-slate-100 min-h-screen text-slate-800 overflow-x-clip"><header class="bg-white border-b"><div class="max-w-5xl mx-auto px-3 sm:px-4 py-3 flex items-center justify-between gap-3"><a href="/" class="flex items-center gap-2 min-w-0"><img src="/images/toolyard-logo.svg" class="w-9 h-9 sm:w-10 sm:h-10 shrink-0" alt="ToolYard"><b class="text-lg sm:text-xl truncate">ToolYard</b></a><a href="/" class="text-xs sm:text-sm text-red-600 font-semibold whitespace-nowrap shrink-0">Continue shopping</a></div></header><main class="max-w-5xl mx-auto p-3 sm:p-6"><section id="authPanel" class="max-w-lg mx-auto bg-white rounded-xl border p-4 sm:p-6"><h1 class="text-xl sm:text-2xl font-extrabold mb-1">Your ToolYard account</h1><p class="text-sm text-slate-500 mb-5">Sign in to track your orders or create an account.</p><div class="flex gap-2 mb-5"><button id="loginTab" onclick="mode='login';renderMode()" class="flex-1 bg-red-600 text-white rounded-lg p-2 text-sm sm:text-base font-bold">Login</button><button id="registerTab" onclick="mode='register';renderMode()" class="flex-1 bg-slate-100 rounded-lg p-2 text-sm sm:text-base font-bold">Create account</button></div><form id="authForm" class="space-y-3"><div id="nameWrap" class="hidden"><label class="text-sm font-semibold">Full name</label><input id="name" class="w-full border rounded-lg p-3" maxlength="120"></div><div id="phoneWrap" class="hidden"><label class="text-sm font-semibold">Mobile number</label><input id="phone" class="w-full border rounded-lg p-3" inputmode="numeric" maxlength="10"></div><div><label id="identifierLabel" class="text-sm font-semibold">Email or mobile number</label><input id="identifier" class="w-full border rounded-lg p-3" autocomplete="username"></div><div id="emailWrap" class="hidden"><label class="text-sm font-semibold">Email address</label><input id="email" type="email" class="w-full border rounded-lg p-3"></div><div><label class="text-sm font-semibold">Password</label><input id="password" type="password" class="w-full border rounded-lg p-3" minlength="8" required></div><p id="authError" class="text-sm text-red-600" role="alert"></p><button class="w-full bg-red-600 hover:bg-red-700 text-white rounded-lg p-3 font-bold">Continue</button></form></section><section id="ordersPanel" class="hidden"><div class="flex flex-wrap items-center justify-between gap-2 mb-4"><div class="min-w-0"><h1 class="text-xl sm:text-2xl font-extrabold">My Orders</h1><p id="welcome" class="text-xs sm:text-sm text-slate-500 break-words"></p></div><button onclick="logout()" class="rounded-lg border bg-white px-4 py-2 text-sm font-bold shrink-0">Logout</button></div><div id="ordersList" class="space-y-3"></div></section></main><script>
-let mode='login';const money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});function renderMode(){const reg=mode==='register';['nameWrap','phoneWrap','emailWrap'].forEach(id=>document.getElementById(id).classList.toggle('hidden',!reg));document.getElementById('identifier').classList.toggle('hidden',reg);document.getElementById('identifier').required=!reg;document.getElementById('name').required=reg;document.getElementById('phone').required=reg;document.getElementById('email').required=reg;document.getElementById('identifierLabel').classList.toggle('hidden',reg);document.getElementById('loginTab').className=mode==='login'?'flex-1 bg-red-600 text-white rounded-lg p-2 text-sm sm:text-base font-bold':'flex-1 bg-slate-100 rounded-lg p-2 text-sm sm:text-base font-bold';document.getElementById('registerTab').className=reg?'flex-1 bg-red-600 text-white rounded-lg p-2 text-sm sm:text-base font-bold':'flex-1 bg-slate-100 rounded-lg p-2 text-sm sm:text-base font-bold';document.getElementById('authError').textContent='';}
-async function loadOrders(){const r=await fetch('/api/customer/me');if(!r.ok)return;const me=await r.json();document.getElementById('authPanel').classList.add('hidden');document.getElementById('ordersPanel').classList.remove('hidden');document.getElementById('welcome').textContent='Signed in as '+me.customer.name+' • '+me.customer.phone;const o=await fetch('/api/customer/orders').then(x=>x.json());document.getElementById('ordersList').innerHTML=o.orders.length?o.orders.map(x=>'<article class="bg-white border rounded-xl p-4 break-words"><div class="flex flex-wrap justify-between gap-2"><b class="break-all">'+x.id+'</b><span class="rounded-full bg-amber-50 text-amber-800 px-3 py-1 text-xs font-bold shrink-0">'+x.status+'</span></div><p class="text-xs text-slate-500 mt-1">'+x.created_at+' • '+x.payment_method+'</p><div class="mt-3 text-sm space-y-0.5">'+x.items.map(i=>'<div class="break-words">'+safe(i.name)+' × '+i.qty+'</div>').join('')+'</div><div class="mt-3 font-extrabold">Total: '+money(x.total)+'</div></article>').join(''):'<div class="bg-white border rounded-xl p-8 text-center text-slate-500">No orders yet. <a href="/" class="text-red-600 underline">Start shopping</a></div>';}
-function safe(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-document.getElementById('authForm').addEventListener('submit',async e=>{e.preventDefault();const body=mode==='login'?{identifier:document.getElementById('identifier').value,password:document.getElementById('password').value}:{name:document.getElementById('name').value,phone:document.getElementById('phone').value,email:document.getElementById('email').value,password:document.getElementById('password').value};const r=await fetch('/api/customer/'+(mode==='login'?'login':'register'),{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify(body)});const d=await r.json();if(!r.ok){document.getElementById('authError').textContent=d.error||'Unable to continue.';return;}loadOrders();});
-async function logout(){await fetch('/api/customer/logout',{method:'POST'});location.reload();}renderMode();loadOrders();
-</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>My Account | ToolYard</title>
+  <link rel="icon" type="image/svg+xml" href="/images/toolyard-logo.svg" />
+  <link rel="apple-touch-icon" href="/images/toolyard-logo.svg" />
+  <meta name="theme-color" content="#ed171f" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800 overflow-x-clip">
+  <header class="bg-white border-b">
+    <div class="max-w-5xl mx-auto px-3 sm:px-4 py-3 flex items-center justify-between gap-3">
+      <a href="/" class="flex items-center gap-2 min-w-0">
+        <img src="/images/toolyard-logo.svg" class="w-9 h-9 sm:w-10 sm:h-10 shrink-0" alt="ToolYard" />
+        <b class="text-lg sm:text-xl truncate">ToolYard</b>
+      </a>
+      <a id="continueShoppingLink" href="/" class="text-xs sm:text-sm text-red-600 font-semibold whitespace-nowrap shrink-0">
+        Continue shopping
+      </a>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto p-3 sm:p-6 space-y-5">
+    <section id="authPanel" class="max-w-lg mx-auto bg-white rounded-xl border p-4 sm:p-6">
+      <h1 class="text-xl sm:text-2xl font-extrabold mb-1">Your ToolYard account</h1>
+      <p class="text-sm text-slate-500 mb-5">Sign in to continue shopping with your saved details, or create an account.</p>
+
+      <div class="flex gap-2 mb-5">
+        <button id="loginTab" type="button" onclick="mode='login';renderMode()" class="flex-1 bg-red-600 text-white rounded-lg p-2 text-sm sm:text-base font-bold">
+          Login
+        </button>
+        <button id="registerTab" type="button" onclick="mode='register';renderMode()" class="flex-1 bg-slate-100 rounded-lg p-2 text-sm sm:text-base font-bold">
+          Create account
+        </button>
+      </div>
+
+      <form id="authForm" class="space-y-3">
+        <div id="nameWrap" class="hidden">
+          <label class="text-sm font-semibold" for="name">Full name *</label>
+          <input id="name" class="w-full border rounded-lg p-3" maxlength="120" autocomplete="name" />
+        </div>
+        <div id="phoneWrap" class="hidden">
+          <label class="text-sm font-semibold" for="phone">Mobile number *</label>
+          <input id="phone" class="w-full border rounded-lg p-3" inputmode="numeric" maxlength="10" autocomplete="tel-national" />
+        </div>
+        <div>
+          <label id="identifierLabel" class="text-sm font-semibold" for="identifier">Email or mobile number</label>
+          <input id="identifier" class="w-full border rounded-lg p-3" autocomplete="username" />
+        </div>
+        <div id="emailWrap" class="hidden">
+          <label class="text-sm font-semibold" for="email">Email address *</label>
+          <input id="email" type="email" class="w-full border rounded-lg p-3" autocomplete="email" />
+        </div>
+        <div>
+          <label class="text-sm font-semibold" for="password">Password *</label>
+          <input id="password" type="password" class="w-full border rounded-lg p-3" minlength="8" autocomplete="current-password" required />
+        </div>
+
+        <div id="addressFieldsWrap" class="hidden space-y-3 pt-2 border-t border-slate-100">
+          <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Saved Delivery Details (optional)</p>
+          <div>
+            <label class="text-sm font-semibold" for="regAddress">Delivery address</label>
+            <textarea id="regAddress" rows="2" maxlength="500" class="w-full border rounded-lg p-3 text-sm" placeholder="House/shop no., street, area"></textarea>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="text-sm font-semibold" for="regCity">City</label>
+              <input id="regCity" maxlength="100" class="w-full border rounded-lg p-3 text-sm" />
+            </div>
+            <div>
+              <label class="text-sm font-semibold" for="regPincode">PIN code</label>
+              <input id="regPincode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" class="w-full border rounded-lg p-3 text-sm" placeholder="6 digits" />
+            </div>
+          </div>
+        </div>
+
+        <p id="authError" class="text-sm text-red-600" role="alert"></p>
+        <p id="authSuccess" class="text-sm text-emerald-700 font-semibold hidden"></p>
+        <button id="authSubmitBtn" class="w-full bg-red-600 hover:bg-red-700 text-white rounded-lg p-3 font-bold">
+          Continue
+        </button>
+      </form>
+    </section>
+
+    <section id="accountPanel" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h1 class="text-xl sm:text-2xl font-extrabold">My Account</h1>
+          <p id="welcome" class="text-xs sm:text-sm text-slate-500 break-words"></p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <a id="backToShopBtn" href="/" class="rounded-lg bg-red-600 hover:bg-red-700 text-white px-4 py-2 text-sm font-bold whitespace-nowrap">
+            Shop now
+          </a>
+          <button type="button" onclick="logout()" class="rounded-lg border bg-white hover:bg-slate-50 px-4 py-2 text-sm font-bold shrink-0">
+            Logout
+          </button>
+        </div>
+      </div>
+
+      <section class="bg-white border rounded-xl p-4 sm:p-5">
+        <h2 class="text-base sm:text-lg font-extrabold mb-1">Saved Customer Details</h2>
+        <p class="text-xs text-slate-500 mb-4">These details auto-fill when you check out.</p>
+        <form id="profileForm" class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-sm font-semibold mb-1" for="profName">Full name *</label>
+              <input id="profName" required maxlength="120" class="w-full border rounded-lg p-2.5 text-sm" />
+            </div>
+            <div>
+              <label class="block text-sm font-semibold mb-1" for="profPhone">Mobile number</label>
+              <input id="profPhone" disabled class="w-full border rounded-lg p-2.5 text-sm bg-slate-50 text-slate-500" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm font-semibold mb-1" for="profEmail">Email address</label>
+            <input id="profEmail" disabled class="w-full border rounded-lg p-2.5 text-sm bg-slate-50 text-slate-500" />
+          </div>
+          <div>
+            <label class="block text-sm font-semibold mb-1" for="profAddress">Delivery address</label>
+            <textarea id="profAddress" rows="2" maxlength="500" class="w-full border rounded-lg p-2.5 text-sm" placeholder="House/shop no., street, area"></textarea>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-sm font-semibold mb-1" for="profCity">City</label>
+              <input id="profCity" maxlength="100" class="w-full border rounded-lg p-2.5 text-sm" />
+            </div>
+            <div>
+              <label class="block text-sm font-semibold mb-1" for="profPincode">PIN code</label>
+              <input id="profPincode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" class="w-full border rounded-lg p-2.5 text-sm" placeholder="6 digits" />
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <button id="saveProfileBtn" type="submit" class="rounded-lg bg-slate-900 hover:bg-slate-800 text-white px-5 py-2.5 text-sm font-bold">
+              Save details
+            </button>
+            <p id="profileMsg" class="text-sm font-semibold"></p>
+          </div>
+        </form>
+      </section>
+
+      <section class="space-y-3">
+        <h2 class="text-lg font-extrabold">My Orders</h2>
+        <div id="ordersList" class="space-y-3"></div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    let mode = 'login';
+    const money = n => '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    function safe(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function safeRedirectPath(raw) {
+      const val = String(raw || '').trim();
+      if (!val || !val.startsWith('/') || val.startsWith('//') || val.startsWith('/\\')) return '/';
+      try {
+        const url = new URL(val, location.origin);
+        if (url.origin !== location.origin) return '/';
+        if (url.pathname === '/account.html' || url.pathname === '/admin' || url.pathname === '/admin.html') return '/';
+        return url.pathname + url.search + url.hash;
+      } catch (_) {
+        return '/';
+      }
+    }
+
+    function resolveReturnUrl() {
+      const params = new URLSearchParams(location.search);
+      const fromQuery = params.get('next');
+      if (fromQuery) return safeRedirectPath(fromQuery);
+
+      if (document.referrer) {
+        try {
+          const ref = new URL(document.referrer);
+          if (ref.origin === location.origin) {
+            return safeRedirectPath(ref.pathname + ref.search + ref.hash);
+          }
+        } catch (_) {}
+      }
+      return '/';
+    }
+
+    const returnUrl = resolveReturnUrl();
+    document.getElementById('continueShoppingLink').setAttribute('href', returnUrl);
+    document.getElementById('backToShopBtn').setAttribute('href', returnUrl);
+
+    function renderMode() {
+      const reg = mode === 'register';
+      ['nameWrap', 'phoneWrap', 'emailWrap', 'addressFieldsWrap'].forEach(id => {
+        document.getElementById(id).classList.toggle('hidden', !reg);
+      });
+      document.getElementById('identifier').classList.toggle('hidden', reg);
+      document.getElementById('identifier').required = !reg;
+      document.getElementById('identifierLabel').classList.toggle('hidden', reg);
+      document.getElementById('name').required = reg;
+      document.getElementById('phone').required = reg;
+      document.getElementById('email').required = reg;
+      document.getElementById('password').setAttribute('autocomplete', reg ? 'new-password' : 'current-password');
+      document.getElementById('authSubmitBtn').textContent = reg ? 'Create account & continue' : 'Login & continue shopping';
+      document.getElementById('loginTab').className = reg
+        ? 'flex-1 bg-slate-100 rounded-lg p-2 text-sm sm:text-base font-bold'
+        : 'flex-1 bg-red-600 text-white rounded-lg p-2 text-sm sm:text-base font-bold';
+      document.getElementById('registerTab').className = reg
+        ? 'flex-1 bg-red-600 text-white rounded-lg p-2 text-sm sm:text-base font-bold'
+        : 'flex-1 bg-slate-100 rounded-lg p-2 text-sm sm:text-base font-bold';
+      document.getElementById('authError').textContent = '';
+      document.getElementById('authSuccess').classList.add('hidden');
+    }
+
+    async function loadAccount() {
+      const r = await fetch('/api/customer/me', { credentials: 'same-origin', cache: 'no-store' });
+      if (!r.ok) return;
+      const me = await r.json();
+      const c = me.customer || {};
+      document.getElementById('authPanel').classList.add('hidden');
+      document.getElementById('accountPanel').classList.remove('hidden');
+      document.getElementById('welcome').textContent = 'Signed in as ' + (c.name || '') + (c.phone ? ' • ' + c.phone : '');
+      document.getElementById('profName').value = c.name || '';
+      document.getElementById('profPhone').value = c.phone || '';
+      document.getElementById('profEmail').value = c.email || '';
+      document.getElementById('profAddress').value = c.address || '';
+      document.getElementById('profCity').value = c.city || '';
+      document.getElementById('profPincode').value = c.pincode || '';
+
+      const oRes = await fetch('/api/customer/orders', { credentials: 'same-origin', cache: 'no-store' });
+      const o = oRes.ok ? await oRes.json() : { orders: [] };
+      document.getElementById('ordersList').innerHTML = o.orders.length
+        ? o.orders.map(x =>
+            '<article class="bg-white border rounded-xl p-4 break-words">' +
+              '<div class="flex flex-wrap justify-between gap-2">' +
+                '<b class="break-all">' + safe(x.id) + '</b>' +
+                '<span class="rounded-full bg-amber-50 text-amber-800 px-3 py-1 text-xs font-bold shrink-0">' + safe(x.status) + '</span>' +
+              '</div>' +
+              '<p class="text-xs text-slate-500 mt-1">' + safe(x.created_at) + ' • ' + safe(x.payment_method) + '</p>' +
+              '<div class="mt-3 text-sm space-y-0.5">' +
+                (Array.isArray(x.items) ? x.items.map(i => '<div class="break-words">' + safe(i.name) + ' × ' + Number(i.qty || 0) + '</div>').join('') : '') +
+              '</div>' +
+              '<div class="mt-3 font-extrabold">Total: ' + money(x.total) + '</div>' +
+            '</article>'
+          ).join('')
+        : '<div class="bg-white border rounded-xl p-8 text-center text-slate-500">No orders yet. <a href="' + safe(returnUrl) + '" class="text-red-600 underline">Start shopping</a></div>';
+    }
+
+    document.getElementById('authForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const errEl = document.getElementById('authError');
+      const okEl = document.getElementById('authSuccess');
+      const btn = document.getElementById('authSubmitBtn');
+      errEl.textContent = '';
+      okEl.classList.add('hidden');
+
+      const body = mode === 'login'
+        ? {
+            identifier: document.getElementById('identifier').value,
+            password: document.getElementById('password').value
+          }
+        : {
+            name: document.getElementById('name').value,
+            phone: document.getElementById('phone').value,
+            email: document.getElementById('email').value,
+            password: document.getElementById('password').value,
+            address: document.getElementById('regAddress').value,
+            city: document.getElementById('regCity').value,
+            pincode: document.getElementById('regPincode').value
+          };
+
+      btn.disabled = true;
+      btn.textContent = mode === 'login' ? 'Signing in...' : 'Saving your details...';
+
+      try {
+        const r = await fetch('/api/customer/' + (mode === 'login' ? 'login' : 'register'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify(body)
+        });
+        const d = await r.json();
+        if (!r.ok) {
+          errEl.textContent = d.error || 'Unable to continue.';
+          btn.disabled = false;
+          renderMode();
+          return;
+        }
+        const customerName = d.customer?.name || '';
+        okEl.textContent = 'Welcome' + (customerName ? ', ' + customerName : '') + '! Taking you back...';
+        okEl.classList.remove('hidden');
+        window.location.replace(returnUrl);
+      } catch (_) {
+        errEl.textContent = 'Unable to connect right now. Please try again.';
+        btn.disabled = false;
+        renderMode();
+      }
+    });
+
+    document.getElementById('profileForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const msg = document.getElementById('profileMsg');
+      const btn = document.getElementById('saveProfileBtn');
+      msg.textContent = '';
+      btn.disabled = true;
+      try {
+        const r = await fetch('/api/customer/profile', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({
+            name: document.getElementById('profName').value,
+            address: document.getElementById('profAddress').value,
+            city: document.getElementById('profCity').value,
+            pincode: document.getElementById('profPincode').value
+          })
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || 'Could not save details.');
+        msg.textContent = 'Details saved.';
+        msg.className = 'text-sm font-semibold text-emerald-700';
+        document.getElementById('welcome').textContent = 'Signed in as ' + (d.customer?.name || '') + (d.customer?.phone ? ' • ' + d.customer.phone : '');
+      } catch (err) {
+        msg.textContent = err.message;
+        msg.className = 'text-sm font-semibold text-red-600';
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    async function logout() {
+      await fetch('/api/customer/logout', { method: 'POST', credentials: 'same-origin' });
+      window.location.href = '/';
+    }
+
+    renderMode();
+    loadAccount();
+  </script>
+</body>
+</html>

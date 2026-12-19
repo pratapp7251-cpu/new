@@ -1,37 +1,700 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Checkout | ToolYard</title><script src="https://cdn.tailwindcss.com"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Checkout | ToolYard</title>
+  <link rel="icon" type="image/svg+xml" href="/images/toolyard-logo.svg" />
+  <link rel="apple-touch-icon" href="/images/toolyard-logo.svg" />
+  <meta name="theme-color" content="#ed171f" />
+  <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="min-h-screen bg-slate-100 text-slate-800 overflow-x-clip">
-<header class="bg-white border-b"><div class="max-w-5xl mx-auto px-3 sm:px-4 py-3 sm:py-4 flex justify-between items-center gap-3"><a href="/" class="flex items-center gap-2 font-extrabold text-lg sm:text-xl min-w-0"><img src="/images/toolyard-logo.svg" class="w-8 h-8 sm:w-9 sm:h-9 shrink-0" alt="ToolYard"><span class="truncate">ToolYard</span></a><a href="/" class="text-xs sm:text-sm text-red-600 font-semibold whitespace-nowrap shrink-0">Continue shopping</a></div></header>
-<main class="max-w-5xl mx-auto p-3 sm:p-6 grid md:grid-cols-5 gap-4 sm:gap-6">
-<section class="min-w-0 md:col-span-3 bg-white rounded-xl border p-4 sm:p-6">
-<h1 class="text-2xl font-extrabold mb-1">Delivery details</h1><p class="text-xs mb-3">Already have an account? <a class="text-red-600 underline" href="/account.html">Login to track this order</a>.</p><p class="text-sm text-slate-500 mb-5">Enter your address to place a Cash on Delivery order.</p>
-<form id="checkoutForm" class="space-y-4">
-<div><label class="block text-sm font-semibold mb-1" for="customerName">Full name *</label><input required maxlength="120" id="customerName" class="w-full border rounded-lg p-3 text-sm"></div>
-<div class="grid sm:grid-cols-2 gap-3"><div><label class="block text-sm font-semibold mb-1" for="phone">Mobile number *</label><input required id="phone" type="tel" inputmode="tel" pattern="[0-9+ -]{10,15}" maxlength="15" class="w-full border rounded-lg p-3 text-sm"></div><div><label class="block text-sm font-semibold mb-1" for="email">Email (optional)</label><input id="email" type="email" maxlength="160" class="w-full border rounded-lg p-3 text-sm"></div></div>
-<div><label class="block text-sm font-semibold mb-1" for="address">Full delivery address *</label><textarea required id="address" rows="3" maxlength="500" class="w-full border rounded-lg p-3 text-sm"></textarea></div>
-<div class="grid sm:grid-cols-2 gap-3"><div><label class="block text-sm font-semibold mb-1" for="city">City *</label><input required id="city" maxlength="100" class="w-full border rounded-lg p-3 text-sm"></div><div><label class="block text-sm font-semibold mb-1" for="pincode">PIN code *</label><input required id="pincode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" class="w-full border rounded-lg p-3 text-sm"></div></div>
-<div class="rounded-lg border border-emerald-200 bg-emerald-50 p-3"><label class="flex items-center gap-2 font-bold text-sm"><input type="radio" checked disabled> Cash on Delivery (COD)</label><p class="text-xs text-slate-600 mt-1">Pay when your order is delivered.</p></div>
-<p id="formError" class="text-sm text-red-600" role="alert"></p>
-<button id="placeOrderBtn" class="w-full bg-red-600 hover:bg-red-700 text-white rounded-lg py-3 font-bold" type="submit">Place COD Order</button>
-</form>
-<div id="successPanel" class="hidden text-center py-8"><div class="text-4xl mb-3">✓</div><h2 class="text-xl font-extrabold">Order placed successfully</h2><p class="text-sm text-slate-600 mt-2">Your order number is <strong id="orderNumber"></strong>.</p><p class="text-sm text-slate-600 mt-1">Payment method: Cash on Delivery.</p><a href="/" class="inline-block mt-5 bg-slate-900 text-white rounded-lg px-5 py-3 text-sm font-bold">Continue shopping</a></div>
-</section>
-<aside class="min-w-0 md:col-span-2 bg-white rounded-xl border p-4 sm:p-5 h-fit"><h2 class="font-extrabold text-lg mb-4">Order summary</h2><div id="orderItems" class="space-y-3 text-sm"></div><div class="border-t mt-4 pt-4 space-y-2 text-sm"><div class="flex justify-between"><span>Subtotal</span><strong id="subtotal">₹0</strong></div><div class="flex justify-between"><span>Shipping</span><strong id="shipping">₹0</strong></div><p id="shippingHint" class="text-xs text-emerald-700"></p><div class="border-t pt-3 flex justify-between text-base font-extrabold"><span>Total to pay</span><span id="grandTotal">₹0</span></div></div></aside>
-</main>
-<script>
-const CART_KEY='ty_store_cart'; let cart=[];
-const money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
-try{cart=JSON.parse(localStorage.getItem(CART_KEY)||'[]');if(!Array.isArray(cart))cart=[];}catch(_){cart=[];}
-fetch('/api/customer/me',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(d=>{if(d?.customer){document.getElementById('customerName').value=d.customer.name||'';document.getElementById('phone').value=d.customer.phone||'';document.getElementById('email').value=d.customer.email||'';}}).catch(()=>{});
-const subtotal=cart.reduce((s,i)=>s+(Number(i.unitPrice??i.price)||0)*(Number(i.qty)||0),0);
-const shipping=subtotal>0&&subtotal<500?50:0;
-document.getElementById('orderItems').innerHTML=cart.length?cart.map(i=>'<div class="flex justify-between gap-3"><div class="min-w-0"><strong class="break-words">'+esc(i.name)+'</strong><div class="text-xs text-slate-500">'+esc(i.size||'Standard')+' × '+Number(i.qty||0)+'</div></div><strong class="shrink-0 whitespace-nowrap">'+money((Number(i.unitPrice??i.price)||0)*(Number(i.qty)||0))+'</strong></div>').join(''):'<p class="text-slate-500">Your cart is empty. <a class="text-red-600 underline" href="/">Shop now</a></p>';
-document.getElementById('subtotal').textContent=money(subtotal);document.getElementById('shipping').textContent=shipping?money(shipping):'FREE';document.getElementById('grandTotal').textContent=money(subtotal+shipping);document.getElementById('shippingHint').textContent=subtotal>0&&subtotal<500?'₹50 shipping applies to orders below ₹500.':'Free shipping on orders of ₹500 or more.';
-function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-document.getElementById('checkoutForm').addEventListener('submit',async e=>{e.preventDefault();const error=document.getElementById('formError');const btn=document.getElementById('placeOrderBtn');error.textContent='';if(!cart.length){error.textContent='Your cart is empty. Please add products first.';return;}btn.disabled=true;btn.textContent='Placing order...';try{const res=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({customerName:document.getElementById('customerName').value,phone:document.getElementById('phone').value,email:document.getElementById('email').value,address:document.getElementById('address').value,city:document.getElementById('city').value,pincode:document.getElementById('pincode').value,items:cart.map(i=>({name:i.name,brand:i.brand,size:i.size,sku:i.sku,unitPrice:Number(i.unitPrice??i.price)||0,qty:i.qty}))})});const data=await res.json();if(!res.ok)throw new Error(data.error||'Could not place order.');localStorage.removeItem(CART_KEY);document.getElementById('checkoutForm').classList.add('hidden');document.getElementById('successPanel').classList.remove('hidden');document.getElementById('orderNumber').textContent=data.orderId;}catch(err){error.textContent=err.message;btn.disabled=false;btn.textContent='Place COD Order';}});
-</script>
-</body></html>
+<body class="min-h-screen bg-[#f4f5f7] text-slate-800 overflow-x-clip">
+
+  <!-- HEADER -->
+  <header class="bg-white border-b border-gray-200 sticky top-0 z-30">
+    <div class="max-w-[1280px] mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-4">
+      <a href="/" class="flex items-center gap-2 shrink-0 min-w-0">
+        <img src="/images/toolyard-logo.svg" class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-lg" alt="ToolYard" />
+        <span class="font-extrabold text-lg sm:text-xl text-gray-900 tracking-tight whitespace-nowrap">ToolYard</span>
+      </a>
+
+      <a href="/" class="text-xs sm:text-sm text-red-600 font-semibold whitespace-nowrap shrink-0 hover:underline">
+        ← Continue shopping
+      </a>
+    </div>
+  </header>
+
+  <main class="max-w-[1280px] mx-auto px-3 sm:px-6 py-4 sm:py-6">
+    <!-- SUCCESS STATE -->
+    <div id="successPanel" class="hidden max-w-xl mx-auto bg-white rounded-xl border border-gray-200 p-6 sm:p-8 text-center shadow-xs">
+      <div class="w-14 h-14 mx-auto mb-3 rounded-full bg-emerald-100 text-emerald-700 text-3xl flex items-center justify-center">✓</div>
+      <h2 class="text-xl sm:text-2xl font-extrabold text-gray-900">Order placed successfully</h2>
+      <p class="text-sm text-gray-600 mt-2">Your order number is <strong id="orderNumber" class="font-mono text-gray-900"></strong></p>
+      <p id="orderSummaryNote" class="text-xs text-gray-500 mt-1"></p>
+      <div class="mt-6 flex flex-wrap justify-center gap-3">
+        <a href="/account.html" class="px-5 py-2.5 rounded-lg border border-gray-300 text-sm font-bold text-gray-800 hover:bg-gray-50">View My Orders</a>
+        <a href="/" class="px-5 py-2.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-bold">Continue shopping</a>
+      </div>
+    </div>
+
+    <!-- MAIN CHECKOUT GRID -->
+    <div id="checkoutGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- LEFT COLUMN -->
+      <div class="lg:col-span-8 min-w-0 space-y-4">
+
+        <!-- VIEW 1: CART & DELIVERY OVERVIEW -->
+        <div id="checkoutMainView" class="space-y-4">
+
+          <!-- Delivery Mode Selector -->
+          <section class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label id="optRegularLabel" class="cursor-pointer rounded-lg border-2 border-gray-800 bg-gray-800 text-white p-3.5 flex items-start gap-3 transition">
+              <input type="radio" name="deliveryType" value="regular" checked onchange="setDeliveryType('regular')" class="mt-1 accent-emerald-500" />
+              <div class="min-w-0">
+                <div class="text-sm font-bold leading-snug">Regular Delivery (Within 5 Days)</div>
+                <div class="text-[11px] opacity-80 mt-0.5">Pay with Cash on Delivery (COD)</div>
+              </div>
+            </label>
+            <label id="optExpressLabel" class="cursor-pointer rounded-lg border border-gray-300 bg-white text-gray-800 p-3.5 flex items-start gap-3 transition hover:border-gray-400">
+              <input type="radio" name="deliveryType" value="express" onchange="setDeliveryType('express')" class="mt-1 accent-emerald-600" />
+              <div class="min-w-0">
+                <div class="text-sm font-bold leading-snug">Express Dispatch (Priority Handling)</div>
+                <div class="text-[11px] text-gray-500 mt-0.5">Faster dispatch • COD / confirm on call</div>
+              </div>
+            </label>
+          </section>
+
+          <!-- Delivery Address Card -->
+          <section class="bg-white rounded-lg border border-gray-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-sm font-bold text-gray-900">Delivery Address</h2>
+                <span id="signedInHint" class="hidden text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">Account loaded</span>
+                <a id="loginPromptLink" href="/account.html?next=%2Fcheckout.html" class="text-[11px] font-semibold text-red-600 hover:underline">Login to auto-fill</a>
+              </div>
+              <div id="addressSummary" class="text-xs text-gray-500 mt-1 break-words">No delivery address added yet.</div>
+            </div>
+            <button id="openAddressBtn" type="button" onclick="openAddressForm()"
+              class="shrink-0 w-full sm:w-auto px-4 py-2 rounded-md border border-red-600 text-red-600 hover:bg-red-50 text-xs font-extrabold uppercase tracking-wide transition whitespace-nowrap">
+              + Add Delivery Address
+            </button>
+          </section>
+
+          <!-- Get GST Invoice Card -->
+          <section class="bg-white rounded-lg border border-gray-200 p-4 space-y-3">
+            <label class="flex items-start sm:items-center gap-2.5 cursor-pointer">
+              <input id="gstInvoiceCheck" type="checkbox" onchange="toggleGstFields()" class="mt-0.5 sm:mt-0 w-4 h-4 accent-red-600 shrink-0" />
+              <div class="text-xs sm:text-sm min-w-0">
+                <strong class="text-gray-900">Get GST Invoice</strong>
+                <span class="text-gray-600 ml-1">Claim <strong id="gstClaimAmount" class="text-emerald-700">₹0.00</strong> on your input tax credit</span>
+              </div>
+            </label>
+            <div id="gstFieldsWrap" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-gray-100">
+              <div>
+                <label class="block text-xs font-semibold text-gray-600 mb-1" for="gstinInput">GSTIN (15 characters)</label>
+                <input id="gstinInput" maxlength="15" placeholder="e.g. 27AAPFU0939F1ZV" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm uppercase focus:outline-none focus:border-red-600" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-600 mb-1" for="companyInput">Company / Business Name</label>
+                <input id="companyInput" maxlength="150" placeholder="Registered business name" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:border-red-600" />
+              </div>
+            </div>
+          </section>
+
+          <!-- Cart Items Header -->
+          <div class="flex items-center gap-2.5 px-1">
+            <input id="selectAllCheck" type="checkbox" checked onchange="toggleSelectAll(this.checked)" class="w-4 h-4 accent-gray-900 cursor-pointer" />
+            <label for="selectAllCheck" class="text-sm font-bold text-gray-900 cursor-pointer">
+              <span id="cartCountTitle">0 items</span> in your cart
+            </label>
+          </div>
+
+          <!-- Grouped Cart Items Container -->
+          <section class="bg-white rounded-lg border-2 border-gray-800 overflow-hidden">
+            <div id="dispatchBar" class="bg-gray-800 text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="text-amber-400">⚡</span>
+                <span id="dispatchLabel">Regular Delivery Within 5 Days</span>
+              </span>
+              <span class="text-gray-300 font-normal">Cash on Delivery</span>
+            </div>
+
+            <div id="orderItems" class="divide-y divide-gray-200"></div>
+          </section>
+
+          <p id="checkoutError" class="text-sm font-semibold text-red-600" role="alert"></p>
+
+          <!-- Bottom Place Order Bar -->
+          <div class="flex justify-end">
+            <button id="placeOrderBtn" type="button" onclick="submitOrder()"
+              class="w-full sm:w-auto sm:min-w-[260px] bg-red-600 hover:bg-red-700 text-white rounded-md px-5 py-3 flex items-center justify-between gap-4 text-sm font-extrabold uppercase tracking-wide shadow-sm transition">
+              <span class="text-left leading-tight">
+                <span class="block text-[11px] font-bold opacity-95">Place COD Order</span>
+                <span id="ctaPayable" class="block text-base font-black">₹0.00</span>
+              </span>
+              <span class="text-xl leading-none">›</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- VIEW 2: ADD / EDIT DELIVERY ADDRESS FORM (matches Moglix layout) -->
+        <section id="addressFormView" class="hidden bg-white rounded-lg border border-gray-200 p-4 sm:p-6">
+          <h2 class="text-base sm:text-lg font-extrabold text-gray-900 mb-4">Add Delivery Address</h2>
+          <form id="addressForm" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-[11px] font-semibold text-gray-500 mb-1" for="customerName">Name*</label>
+                <input id="customerName" required maxlength="120" placeholder="Full Name" class="w-full border border-gray-300 rounded-md px-3 py-2.5 text-sm focus:outline-none focus:border-red-600" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-gray-500 mb-1" for="email">Email Id</label>
+                <input id="email" type="email" maxlength="160" placeholder="you@company.com" class="w-full border border-gray-300 rounded-md px-3 py-2.5 text-sm focus:outline-none focus:border-red-600" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-gray-500 mb-1" for="phone">Phone Number*</label>
+                <div class="flex items-center border border-gray-300 rounded-md overflow-hidden focus-within:border-red-600">
+                  <input id="phone" required type="tel" inputmode="tel" pattern="[0-9+ -]{10,15}" maxlength="15" placeholder="10-digit mobile number" class="flex-1 min-w-0 px-3 py-2.5 text-sm focus:outline-none" />
+                  <span id="phoneVerifiedBadge" class="hidden mr-2 px-2 py-0.5 rounded bg-emerald-700 text-white text-[10px] font-extrabold uppercase tracking-wide shrink-0">Saved</span>
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-gray-500 mb-1" for="altPhone">Enter Alternate Phone Number</label>
+                <input id="altPhone" type="tel" inputmode="tel" maxlength="15" placeholder="Optional alternate number" class="w-full border border-gray-300 rounded-md px-3 py-2.5 text-sm focus:outline-none focus:border-red-600" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-[11px] font-semibold text-gray-500 mb-1" for="flatAddress">Flat, House No., Building, Company*</label>
+                <input id="flatAddress" required maxlength="250" placeholder="Flat / shop / building / company name" class="w-full border border-gray-300 rounded-md px-3 py-2.5 text-sm focus:outline-none focus:border-red-600" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-gray-500 mb-1" for="areaAddress">Area, Street, Sector, Village</label>
+                <input id="areaAddress" maxlength="200" placeholder="Street / area / industrial estate" class="w-full border border-gray-300 rounded-md px-3 py-2.5 text-sm focus:outline-none focus:border-red-600" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-gray-500 mb-1" for="landmark">Landmark</label>
+                <input id="landmark" maxlength="150" placeholder="Near landmark (optional)" class="w-full border border-gray-300 rounded-md px-3 py-2.5 text-sm focus:outline-none focus:border-red-600" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-gray-500 mb-1" for="pincode">Pincode*</label>
+                <input id="pincode" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6-digit PIN code" class="w-full border border-gray-300 rounded-md px-3 py-2.5 text-sm focus:outline-none focus:border-red-600" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-gray-500 mb-1" for="city">City/District/Town*</label>
+                <input id="city" required maxlength="100" placeholder="City / District / Town" class="w-full border border-gray-300 rounded-md px-3 py-2.5 text-sm focus:outline-none focus:border-red-600" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-gray-500 mb-1" for="state">State*</label>
+                <input id="state" required maxlength="100" placeholder="e.g. Maharashtra" class="w-full border border-gray-300 rounded-md px-3 py-2.5 text-sm focus:outline-none focus:border-red-600" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-gray-500 mb-1" for="country">Country*</label>
+                <input id="country" value="INDIA" readonly class="w-full border border-gray-200 bg-gray-50 text-gray-500 rounded-md px-3 py-2.5 text-sm font-medium" />
+              </div>
+            </div>
+
+            <p id="addressError" class="text-sm font-semibold text-red-600" role="alert"></p>
+
+            <div class="flex flex-wrap items-center justify-end gap-3 pt-2">
+              <button type="button" onclick="closeAddressForm()" class="px-5 py-2.5 rounded-md bg-red-50 hover:bg-red-100 text-red-600 text-xs font-extrabold uppercase tracking-wide transition">
+                Cancel
+              </button>
+              <button type="submit" class="px-6 py-2.5 rounded-md bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold uppercase tracking-wide transition">
+                Save Address
+              </button>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN: PAYMENT SUMMARY & COUPON -->
+      <aside class="lg:col-span-4 min-w-0 space-y-4 lg:sticky lg:top-20">
+
+        <!-- Payment Summary -->
+        <section class="bg-white rounded-lg border border-gray-200 overflow-hidden shadow-xs">
+          <div class="px-4 py-3 border-b border-gray-100">
+            <h2 class="text-sm sm:text-base font-extrabold text-gray-900">Payment Summary</h2>
+          </div>
+          <div class="p-4 space-y-2.5 text-xs sm:text-sm">
+            <div class="flex justify-between gap-2">
+              <span class="text-gray-600">MRP (<span id="sumItemCount">0</span> Items)</span>
+              <span id="sumMrp" class="font-medium text-gray-900 whitespace-nowrap">₹0.00</span>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-gray-600">Items Discount</span>
+              <span id="sumDiscount" class="font-semibold text-emerald-600 whitespace-nowrap">-₹0.00</span>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-gray-600">Price</span>
+              <span id="sumExGst" class="font-medium text-gray-900 whitespace-nowrap">₹0.00</span>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-gray-600">Total GST</span>
+              <span id="sumGst" class="font-medium text-gray-900 whitespace-nowrap">₹0.00</span>
+            </div>
+            <div class="flex justify-between gap-2">
+              <div>
+                <div class="text-gray-600">Total Shipping</div>
+                <div class="text-[10px] text-gray-400">Free on orders of ₹500 or more</div>
+              </div>
+              <span id="sumShipping" class="font-medium text-gray-900 whitespace-nowrap">₹0.00</span>
+            </div>
+            <div class="border-t border-gray-200 pt-3 flex justify-between gap-2 text-sm sm:text-base font-extrabold text-gray-900">
+              <span>Amount Payable</span>
+              <span id="grandTotal" class="whitespace-nowrap">₹0.00</span>
+            </div>
+          </div>
+          <div id="savingsBanner" class="hidden bg-emerald-50 border-t border-emerald-100 px-4 py-2.5 text-xs font-bold text-emerald-700">
+            You're saving ₹0.00 on this order
+          </div>
+        </section>
+
+        <!-- Apply Coupon -->
+        <section class="bg-white rounded-lg border border-gray-200 p-4 space-y-3 shadow-xs">
+          <h2 class="text-sm font-extrabold text-gray-900">Apply Coupon</h2>
+          <div class="flex items-center gap-2">
+            <input id="couponInput" maxlength="32" placeholder="Enter Coupon Code" class="flex-1 min-w-0 border border-gray-300 rounded-md px-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-red-600" />
+            <button type="button" onclick="applyCoupon()" class="px-4 py-2 rounded-md bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold uppercase tracking-wide shrink-0">
+              Apply
+            </button>
+          </div>
+          <p id="couponMsg" class="hidden text-xs font-medium text-gray-500"></p>
+          <div id="couponEmpty" class="py-4 text-center text-xs text-gray-400 space-y-1">
+            <div class="text-2xl opacity-40">🎟️</div>
+            <div>No coupon &amp; offer available now</div>
+          </div>
+        </section>
+
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    const CART_KEY = 'ty_store_cart';
+    const ADDR_KEY = 'ty_saved_checkout_addr';
+    let cart = [];
+    let isLoggedIn = false;
+    let deliveryType = 'regular';
+    let openBreakdownKeys = new Set();
+    let savedAddress = null;
+
+    const money = n => '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    function loadCart() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(CART_KEY) || '[]');
+        cart = Array.isArray(parsed) ? parsed.map(item => ({
+          ...item,
+          qty: Math.max(1, Number(item.qty) || 1),
+          unitPrice: Math.max(0, Number(item.unitPrice ?? item.price) || 0),
+          selected: item.selected !== false
+        })) : [];
+      } catch (_) {
+        cart = [];
+      }
+    }
+
+    function saveCart() {
+      localStorage.setItem(CART_KEY, JSON.stringify(cart));
+    }
+
+    function computeItemBreakdown(item) {
+      const qty = Math.max(1, Number(item.qty) || 1);
+      const unitIncl = Math.max(0, Number(item.unitPrice ?? item.price) || 0);
+      const gstPct = Number(item.gstPct ?? 18) || 0;
+      const gf = 1 + gstPct / 100;
+      const unitEx = Number(item.exGst) > 0 ? Number(item.exGst) : unitIncl / gf;
+      const unitMrpIncl = Number(item.mrp) > unitIncl ? Number(item.mrp) : unitIncl;
+      const unitMrpEx = unitMrpIncl / gf;
+      const unitGst = unitIncl - unitEx;
+      const lineIncl = unitIncl * qty;
+      const lineEx = unitEx * qty;
+      const lineGst = unitGst * qty;
+      const lineMrpIncl = unitMrpIncl * qty;
+      const lineMrpEx = unitMrpEx * qty;
+      const lineDisc = Math.max(0, lineMrpIncl - lineIncl);
+      return { qty, gstPct, unitIncl, unitEx, unitMrpIncl, unitGst, lineIncl, lineEx, lineGst, lineMrpIncl, lineMrpEx, lineDisc };
+    }
+
+    function renderCheckout() {
+      const selectedItems = cart.filter(i => i.selected !== false);
+      const totalSelectedQty = selectedItems.reduce((s, i) => s + (Number(i.qty) || 0), 0);
+
+      document.getElementById('cartCountTitle').textContent = `${cart.length} item${cart.length === 1 ? '' : 's'}`;
+      document.getElementById('selectAllCheck').checked = cart.length > 0 && selectedItems.length === cart.length;
+
+      let mrpTotal = 0;
+      let exGstTotal = 0;
+      let gstTotal = 0;
+      let inclTotal = 0;
+      let discountTotal = 0;
+
+      selectedItems.forEach(item => {
+        const b = computeItemBreakdown(item);
+        mrpTotal += b.lineMrpIncl;
+        exGstTotal += b.lineEx;
+        gstTotal += b.lineGst;
+        inclTotal += b.lineIncl;
+        discountTotal += b.lineDisc;
+      });
+
+      const shipping = inclTotal > 0 && inclTotal < 500 ? 50 : 0;
+      const payable = inclTotal + shipping;
+
+      document.getElementById('sumItemCount').textContent = totalSelectedQty;
+      document.getElementById('sumMrp').textContent = money(mrpTotal);
+      document.getElementById('sumDiscount').textContent = discountTotal > 0 ? '-' + money(discountTotal) : money(0);
+      document.getElementById('sumExGst').textContent = money(exGstTotal);
+      document.getElementById('sumGst').textContent = money(gstTotal);
+      document.getElementById('sumShipping').textContent = shipping ? money(shipping) : 'FREE';
+      document.getElementById('grandTotal').textContent = money(payable);
+      document.getElementById('ctaPayable').textContent = money(payable);
+      document.getElementById('gstClaimAmount').textContent = money(gstTotal);
+
+      const savingsBanner = document.getElementById('savingsBanner');
+      if (discountTotal > 0.01) {
+        savingsBanner.textContent = `You're saving ${money(discountTotal)} on this order`;
+        savingsBanner.classList.remove('hidden');
+      } else {
+        savingsBanner.classList.add('hidden');
+      }
+
+      const itemsEl = document.getElementById('orderItems');
+      if (!cart.length) {
+        itemsEl.innerHTML = `<div class="p-8 text-center text-sm text-gray-500">Your cart is empty. <a href="/" class="text-red-600 font-semibold underline">Start shopping</a></div>`;
+        document.getElementById('placeOrderBtn').disabled = true;
+        document.getElementById('placeOrderBtn').classList.add('opacity-50', 'cursor-not-allowed');
+        return;
+      }
+
+      document.getElementById('placeOrderBtn').disabled = !selectedItems.length;
+      document.getElementById('placeOrderBtn').classList.toggle('opacity-50', !selectedItems.length);
+      document.getElementById('placeOrderBtn').classList.toggle('cursor-not-allowed', !selectedItems.length);
+
+      itemsEl.innerHTML = cart.map((item, idx) => {
+        const b = computeItemBreakdown(item);
+        const key = String(item.key || idx);
+        const isExpanded = openBreakdownKeys.has(key);
+        const hasDisc = b.unitMrpIncl > b.unitIncl + 0.01;
+        const itemFreeShip = b.lineIncl >= 500 || inclTotal >= 500;
+        const prodLink = item.id ? `/product.html?id=${encodeURIComponent(item.id)}` : '/';
+        const imgHtml = item.image
+          ? `<img src="${esc(item.image)}" alt="${esc(item.name)}" class="w-16 h-16 sm:w-20 sm:h-20 object-contain border border-gray-200 rounded-md p-1 bg-white shrink-0" />`
+          : `<div class="w-16 h-16 sm:w-20 sm:h-20 border border-gray-200 rounded-md bg-gray-50 text-[10px] text-gray-400 flex items-center justify-center shrink-0">No Img</div>`;
+
+        return `
+          <div class="p-3 sm:p-4 space-y-2.5 ${item.selected === false ? 'bg-gray-50/70 opacity-75' : 'bg-white'}">
+            <div class="flex flex-col sm:flex-row sm:items-start gap-3">
+              <div class="flex items-start gap-2.5 flex-1 min-w-0">
+                <input type="checkbox" ${item.selected !== false ? 'checked' : ''} onchange="toggleItem(${idx}, this.checked)" class="mt-2 w-4 h-4 accent-gray-900 shrink-0 cursor-pointer" aria-label="Select ${esc(item.name)}" />
+                <a href="${prodLink}" class="shrink-0">${imgHtml}</a>
+                <div class="min-w-0 flex-1 space-y-1">
+                  <a href="${prodLink}" class="block text-xs sm:text-sm font-semibold text-gray-900 hover:text-red-600 line-clamp-2 break-words">${esc(item.name)}</a>
+                  <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-gray-500">
+                    ${item.brand ? `<span>${esc(item.brand)}</span>` : ''}
+                    <span class="px-1.5 py-0.5 rounded bg-gray-100 text-gray-700 font-medium">Size: ${esc(item.size || 'Standard')}</span>
+                  </div>
+                  <div class="flex flex-wrap items-baseline gap-x-2 text-xs">
+                    ${hasDisc ? `<span class="line-through text-gray-400 font-mono">${money(b.unitMrpIncl)}</span>` : ''}
+                    <strong class="text-gray-900 font-bold">${money(b.unitIncl)}</strong>
+                    <span class="text-[10px] text-gray-500">incl. ${b.gstPct}% GST</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between sm:justify-end gap-4 pl-6 sm:pl-0 shrink-0">
+                <!-- Qty stepper matching Moglix -->
+                <div class="inline-flex items-center gap-1.5">
+                  <button type="button" onclick="${b.qty === 1 ? `removeItem(${idx})` : `updateItemQty(${idx}, -1)`}"
+                    aria-label="${b.qty === 1 ? 'Remove item' : 'Decrease quantity'}"
+                    class="w-7 h-7 rounded bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 flex items-center justify-center font-bold text-sm">
+                    ${b.qty === 1
+                      ? `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>`
+                      : '−'}
+                  </button>
+                  <span class="w-9 h-7 rounded border border-gray-300 bg-white flex items-center justify-center text-xs font-bold font-mono">${b.qty}</span>
+                  <button type="button" onclick="updateItemQty(${idx}, 1)"
+                    aria-label="Increase quantity"
+                    class="w-7 h-7 rounded bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 flex items-center justify-center font-bold text-sm">+</button>
+                </div>
+
+                <!-- Right price & details -->
+                <div class="text-right min-w-[105px]">
+                  <div class="text-sm font-extrabold text-gray-900 whitespace-nowrap">${money(b.lineIncl)}</div>
+                  <button type="button" onclick="toggleBreakdown('${esc(key)}')" class="text-[11px] font-semibold text-gray-500 hover:text-gray-800 inline-flex items-center gap-0.5">
+                    Price Details <span>${isExpanded ? '⌃' : '⌄'}</span>
+                  </button>
+                  <div class="text-[11px] font-semibold ${itemFreeShip ? 'text-emerald-600' : 'text-amber-700'} mt-0.5 inline-flex items-center justify-end gap-1 w-full">
+                    <span>${itemFreeShip ? 'Free Shipping' : 'Shipping: ₹50'}</span>
+                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            ${isExpanded ? `
+              <div class="sm:ml-6 bg-gray-50 border border-gray-200 rounded-md p-3 text-xs space-y-1">
+                <div class="flex justify-between"><span class="text-gray-500">MRP (${b.qty} × ${money(b.unitMrpIncl)})</span><span>${money(b.lineMrpIncl)}</span></div>
+                ${b.lineDisc > 0 ? `<div class="flex justify-between"><span class="text-gray-500">Discount</span><span class="text-emerald-600 font-semibold">-${money(b.lineDisc)}</span></div>` : ''}
+                <div class="flex justify-between"><span class="text-gray-500">Ex-GST Price</span><span>${money(b.lineEx)}</span></div>
+                <div class="flex justify-between"><span class="text-gray-500">GST (${b.gstPct}%)</span><span>${money(b.lineGst)}</span></div>
+                <div class="flex justify-between font-bold border-t border-gray-200 pt-1"><span>Item Total</span><span>${money(b.lineIncl)}</span></div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleBreakdown(key) {
+      if (openBreakdownKeys.has(key)) openBreakdownKeys.delete(key);
+      else openBreakdownKeys.add(key);
+      renderCheckout();
+    }
+
+    function toggleItem(idx, checked) {
+      if (!cart[idx]) return;
+      cart[idx].selected = checked;
+      saveCart();
+      renderCheckout();
+    }
+
+    function toggleSelectAll(checked) {
+      cart.forEach(item => { item.selected = checked; });
+      saveCart();
+      renderCheckout();
+    }
+
+    function updateItemQty(idx, delta) {
+      if (!cart[idx]) return;
+      cart[idx].qty = Math.max(1, Math.min(999, (Number(cart[idx].qty) || 1) + delta));
+      saveCart();
+      renderCheckout();
+    }
+
+    function removeItem(idx) {
+      cart.splice(idx, 1);
+      saveCart();
+      renderCheckout();
+    }
+
+    function setDeliveryType(type) {
+      deliveryType = type === 'express' ? 'express' : 'regular';
+      const reg = document.getElementById('optRegularLabel');
+      const exp = document.getElementById('optExpressLabel');
+      const label = document.getElementById('dispatchLabel');
+      if (deliveryType === 'express') {
+        exp.className = 'cursor-pointer rounded-lg border-2 border-gray-800 bg-gray-800 text-white p-3.5 flex items-start gap-3 transition';
+        reg.className = 'cursor-pointer rounded-lg border border-gray-300 bg-white text-gray-800 p-3.5 flex items-start gap-3 transition hover:border-gray-400';
+        label.textContent = 'Express Dispatch (Priority Handling)';
+      } else {
+        reg.className = 'cursor-pointer rounded-lg border-2 border-gray-800 bg-gray-800 text-white p-3.5 flex items-start gap-3 transition';
+        exp.className = 'cursor-pointer rounded-lg border border-gray-300 bg-white text-gray-800 p-3.5 flex items-start gap-3 transition hover:border-gray-400';
+        label.textContent = 'Regular Delivery Within 5 Days';
+      }
+    }
+
+    function toggleGstFields() {
+      document.getElementById('gstFieldsWrap').classList.toggle('hidden', !document.getElementById('gstInvoiceCheck').checked);
+    }
+
+    function applyCoupon() {
+      const code = document.getElementById('couponInput').value.trim();
+      const msg = document.getElementById('couponMsg');
+      msg.classList.remove('hidden');
+      if (!code) {
+        msg.textContent = 'Enter a coupon code to apply.';
+        msg.className = 'text-xs font-medium text-amber-700';
+      } else {
+        msg.textContent = 'This coupon code is not active right now.';
+        msg.className = 'text-xs font-medium text-red-600';
+      }
+    }
+
+    function openAddressForm() {
+      document.getElementById('checkoutMainView').classList.add('hidden');
+      document.getElementById('addressFormView').classList.remove('hidden');
+      document.getElementById('addressError').textContent = '';
+      if (savedAddress) {
+        document.getElementById('customerName').value = savedAddress.customerName || '';
+        document.getElementById('email').value = savedAddress.email || '';
+        document.getElementById('phone').value = savedAddress.phone || '';
+        document.getElementById('altPhone').value = savedAddress.altPhone || '';
+        document.getElementById('flatAddress').value = savedAddress.flatAddress || '';
+        document.getElementById('areaAddress').value = savedAddress.areaAddress || '';
+        document.getElementById('landmark').value = savedAddress.landmark || '';
+        document.getElementById('pincode').value = savedAddress.pincode || '';
+        document.getElementById('city').value = savedAddress.city || '';
+        document.getElementById('state').value = savedAddress.state || '';
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function closeAddressForm() {
+      document.getElementById('addressFormView').classList.add('hidden');
+      document.getElementById('checkoutMainView').classList.remove('hidden');
+    }
+
+    function renderAddressSummary() {
+      const el = document.getElementById('addressSummary');
+      const btn = document.getElementById('openAddressBtn');
+      if (!savedAddress || !savedAddress.customerName || !savedAddress.flatAddress || !savedAddress.city || !savedAddress.pincode) {
+        el.textContent = 'No delivery address added yet.';
+        btn.textContent = '+ Add Delivery Address';
+        return;
+      }
+      const line = [savedAddress.flatAddress, savedAddress.areaAddress, savedAddress.landmark ? 'Near ' + savedAddress.landmark : '', savedAddress.city, savedAddress.state].filter(Boolean).join(', ');
+      el.textContent = `${savedAddress.customerName} (${savedAddress.phone}) — ${line} - ${savedAddress.pincode}`;
+      btn.textContent = 'Edit Address';
+    }
+
+    document.getElementById('addressForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const err = document.getElementById('addressError');
+      err.textContent = '';
+      const nextAddr = {
+        customerName: document.getElementById('customerName').value.trim(),
+        email: document.getElementById('email').value.trim(),
+        phone: document.getElementById('phone').value.trim(),
+        altPhone: document.getElementById('altPhone').value.trim(),
+        flatAddress: document.getElementById('flatAddress').value.trim(),
+        areaAddress: document.getElementById('areaAddress').value.trim(),
+        landmark: document.getElementById('landmark').value.trim(),
+        pincode: document.getElementById('pincode').value.trim(),
+        city: document.getElementById('city').value.trim(),
+        state: document.getElementById('state').value.trim()
+      };
+      if (!/^[0-9]{6}$/.test(nextAddr.pincode)) {
+        err.textContent = 'Please enter a valid 6-digit PIN code.';
+        return;
+      }
+      savedAddress = nextAddr;
+      localStorage.setItem(ADDR_KEY, JSON.stringify(savedAddress));
+      if (isLoggedIn) {
+        const combinedAddress = [nextAddr.flatAddress, nextAddr.areaAddress].filter(Boolean).join(', ');
+        fetch('/api/customer/profile', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({
+            name: nextAddr.customerName,
+            address: combinedAddress,
+            city: nextAddr.city,
+            pincode: nextAddr.pincode
+          })
+        }).catch(() => {});
+      }
+      renderAddressSummary();
+      closeAddressForm();
+    });
+
+    async function submitOrder() {
+      const err = document.getElementById('checkoutError');
+      err.textContent = '';
+      const selectedItems = cart.filter(i => i.selected !== false);
+      if (!selectedItems.length) {
+        err.textContent = 'Select at least one item in your cart to place an order.';
+        return;
+      }
+      if (!savedAddress || !savedAddress.customerName || !savedAddress.phone || !savedAddress.flatAddress || !savedAddress.city || !/^[0-9]{6}$/.test(savedAddress.pincode || '')) {
+        openAddressForm();
+        document.getElementById('addressError').textContent = 'Please save your delivery address to place your order.';
+        return;
+      }
+
+      const useGst = document.getElementById('gstInvoiceCheck').checked;
+      const gstin = useGst ? document.getElementById('gstinInput').value.trim().toUpperCase() : '';
+      const companyName = useGst ? document.getElementById('companyInput').value.trim() : '';
+      if (useGst && gstin && !/^[0-9A-Z]{15}$/.test(gstin)) {
+        err.textContent = 'Please enter a valid 15-character GSTIN or uncheck Get GST Invoice.';
+        return;
+      }
+
+      const btn = document.getElementById('placeOrderBtn');
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/orders', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({
+            customerName: savedAddress.customerName,
+            phone: savedAddress.phone,
+            alternatePhone: savedAddress.altPhone || '',
+            email: savedAddress.email || '',
+            address: [savedAddress.flatAddress, savedAddress.areaAddress].filter(Boolean).join(', '),
+            landmark: savedAddress.landmark || '',
+            city: savedAddress.city,
+            state: savedAddress.state || '',
+            pincode: savedAddress.pincode,
+            deliveryType,
+            gstin,
+            companyName,
+            items: selectedItems.map(i => ({
+              name: i.name,
+              brand: i.brand || '',
+              size: i.size || 'Standard',
+              sku: i.sku || '',
+              unitPrice: Number(i.unitPrice ?? i.price) || 0,
+              qty: Number(i.qty) || 1
+            }))
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Could not place your order.');
+
+        // Keep only unselected items in the cart
+        cart = cart.filter(i => i.selected === false);
+        saveCart();
+
+        document.getElementById('checkoutGrid').classList.add('hidden');
+        document.getElementById('successPanel').classList.remove('hidden');
+        document.getElementById('orderNumber').textContent = data.orderId;
+        document.getElementById('orderSummaryNote').textContent = `${data.paymentMethod} • Total: ${money(data.total)}`;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } catch (e) {
+        err.textContent = e.message;
+        btn.disabled = false;
+      }
+    }
+
+    async function initCheckout() {
+      loadCart();
+      try {
+        const cached = JSON.parse(localStorage.getItem(ADDR_KEY) || 'null');
+        if (cached && typeof cached === 'object') savedAddress = cached;
+      } catch (_) {}
+
+      try {
+        const r = await fetch('/api/customer/me', { credentials: 'same-origin', cache: 'no-store' });
+        if (r.ok) {
+          const d = await r.json();
+          if (d?.customer) {
+            isLoggedIn = true;
+            document.getElementById('signedInHint').classList.remove('hidden');
+            document.getElementById('loginPromptLink').classList.add('hidden');
+            document.getElementById('phoneVerifiedBadge').classList.remove('hidden');
+            savedAddress = {
+              customerName: d.customer.name || savedAddress?.customerName || '',
+              email: d.customer.email || savedAddress?.email || '',
+              phone: d.customer.phone || savedAddress?.phone || '',
+              altPhone: savedAddress?.altPhone || '',
+              flatAddress: d.customer.address || savedAddress?.flatAddress || '',
+              areaAddress: savedAddress?.areaAddress || '',
+              landmark: savedAddress?.landmark || '',
+              city: d.customer.city || savedAddress?.city || '',
+              state: savedAddress?.state || '',
+              pincode: d.customer.pincode || savedAddress?.pincode || ''
+            };
+          }
+        }
+      } catch (_) {}
+
+      renderAddressSummary();
+      renderCheckout();
+    }
+
+    initCheckout();
+  </script>
+</body>
+</html>
